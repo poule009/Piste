@@ -1,0 +1,56 @@
+/*
+ | Piste — Design system (Tailwind CSS v4, CSS-first config)
+ |
+ | Fonts loaded from Google Fonts. The @import statements must stay at the
+ | very top of the file (CSS spec requires @import before any other rule).
+ */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Overpass:wght@700;800&display=swap');
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    /* -- Typography ------------------------------------------------------ */
+    /* Overpass       -> titres, noms de contact, wordmark              */
+    /* IBM Plex Sans  -> interface, texte courant                       */
+    /* IBM Plex Mono  -> téléphones, dates, montants, GPS               */
+    --font-title: 'Overpass', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* -- Couleurs — Navy (structure, header, texte fort) ---------------- */
+    --color-navy: #1c2b3a;
+    --color-navy-700: #2a3e52;
+    --color-navy-500: #41586f;
+
+    /* -- Couleurs — Amber (action principale, accent) ------------------- */
+    --color-amber: #e08d2c;
+    --color-amber-dark: #a9641a;
+    --color-amber-soft: #fbeedc;
+    --color-amber-border: #efcfa3;
+
+    /* -- Couleurs — Vert (succès, validation) --------------------------- */
+    --color-vert: #3f7a5c;
+    --color-vert-dark: #2f5c45;
+    --color-vert-soft: #e3efe8;
+    --color-vert-border: #b9d6c6;
+
+    /* -- Couleurs — Rouge (erreur, danger) ------------------------------ */
+    --color-rouge: #b3402f;
+    --color-rouge-dark: #8e3125;
+    --color-rouge-soft: #fbeae7;
+    --color-rouge-border: #efc3bb;
+
+    /* -- Espacements ----------------------------------------------------- */
+    /* Hauteur/largeur minimale de tout élément touchable.               */
+    /* Utilisable via min-h-tactile, h-tactile, p-tactile, etc.         */
+    --spacing-tactile: 48px;
+
+    /* -- Rayons ---------------------------------------------------------- */
+    --radius-md: 12px; /* boutons, champs, cartes  */
+    --radius-lg: 16px; /* panneaux, modales        */
+}
