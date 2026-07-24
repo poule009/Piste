@@ -50,6 +50,36 @@ class Entreprise extends Model
         return $this->hasMany(User::class);
     }
 
+    public function contacts(): HasMany
+    {
+        return $this->hasMany(Contact::class);
+    }
+
+    public function interlocuteurs(): HasMany
+    {
+        return $this->hasMany(Interlocuteur::class);
+    }
+
+    public function interactions(): HasMany
+    {
+        return $this->hasMany(Interaction::class);
+    }
+
+    public function taches(): HasMany
+    {
+        return $this->hasMany(Tache::class);
+    }
+
+    public function modelesEmail(): HasMany
+    {
+        return $this->hasMany(ModeleEmail::class);
+    }
+
+    public function emailsEnvoyes(): HasMany
+    {
+        return $this->hasMany(EmailEnvoye::class);
+    }
+
     protected static function booted(): void
     {
         static::creating(function (Entreprise $entreprise): void {

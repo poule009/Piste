@@ -1,0 +1,173 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\StatutContact;
+use App\Models\Concerns\AppartientAEntreprise;
+use Database\Factories\ContactFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
+
+/**
+ * Une pharmacie : l'unité de base du produit.
+ *
+ * Suppression RÉVERSIBLE (SoftDeletes). Le point à ne pas manquer (brief §3.9) :
+ * la suppression réversible entraîne celle des interlocuteurs, interactions et
+ * tâches ; leur restauration suit celle du contact. Ce comportement est câblé
+ * dans booted() ci-dessous.
+ *
+ * @property-read Carbon|null $deleted_at
+ */
+class Contact extends Model
+{
+    /** @use HasFactory<ContactFactory> */
+    use AppartientAEntreprise;
+
+    use HasFactory;
+    use SoftDeletes;
+
+    /**
+     * entreprise_id n'y figure JAMAIS : il est repris du propriétaire à la
+     * création (voir booted()), jamais fourni par l'appelant (§3.7).
+     *
+     * utilisateur_id (le PROPRIÉTAIRE) n'y figure pas non plus : c'est le champ
+     * d'isolation entre agents (§3.8). Comme role et entreprise_id sur User, il
+     * est affecté explicitement en code par le contrôleur — jamais par
+     * assignation de masse, qu'un champ caché de formulaire pourrait détourner
+     * pour attribuer un contact à un autre agent.
+     *
+     * @var list<string>
+     */
+    protected $fillable = [
+        'nom',
+        'statut',
+        'zone',
+        'adresse',
+        'telephone',
+        'latitude',
+        'longitude',
+    ];
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'statut' => StatutContact::Nouveau->value,
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'statut' => StatutContact::class,
+            // Décimal (et non flottant) : la dérive du flottant fausserait le tri
+            // par proximité en Phase 7.
+            'latitude' => 'decimal:6',
+            'longitude' => 'decimal:6',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        // entreprise_id repris du propriétaire (§3.7). Prime sur le remplissage
+        // par défaut d'AppartientAEntreprise.
+        static::creating(function (Contact $contact): void {
+            if ($contact->utilisateur_id) {
+                $entrepriseId = User::whereKey($contact->utilisateur_id)->value('entreprise_id');
+
+                if ($entrepriseId !== null) {
+                    $contact->entreprise_id = $entrepriseId;
+                }
+            }
+        });
+
+        // Suppression réversible en cascade : au soft delete du contact, ses
+        // enfants sont masqués ; au forceDelete, la cascade des FK en base s'en
+        // charge, donc on ne fait rien ici.
+        static::deleting(function (Contact $contact): void {
+            if ($contact->isForceDeleting()) {
+                return;
+            }
+
+            $contact->interlocuteurs->each->delete();
+            $contact->interactions->each->delete();
+            $contact->taches->each->delete();
+        });
+
+        // Restauration en cascade : les enfants masqués par la cascade ci-dessus
+        // reviennent avec le contact. Comme la suppression individuelle d'un
+        // enfant est définitive (forceDelete), tout enfant « trashed » l'a
+        // forcément été par cette cascade — on peut donc tous les restaurer.
+        static::restoring(function (Contact $contact): void {
+            $contact->interlocuteurs()->onlyTrashed()->get()->each->restore();
+            $contact->interactions()->onlyTrashed()->get()->each->restore();
+            $contact->taches()->onlyTrashed()->get()->each->restore();
+        });
+    }
+
+    /**
+     * Propriétaire ACTUEL du contact (distinct de l'auteur de chaque
+     * interaction, voir §3.6).
+     */
+    public function utilisateur(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function interlocuteurs(): HasMany
+    {
+        return $this->hasMany(Interlocuteur::class);
+    }
+
+    public function interactions(): HasMany
+    {
+        return $this->hasMany(Interaction::class);
+    }
+
+    public function taches(): HasMany
+    {
+        return $this->hasMany(Tache::class);
+    }
+
+    public function emailsEnvoyes(): HasMany
+    {
+        return $this->hasMany(EmailEnvoye::class);
+    }
+
+    /**
+     * Dernière interaction du contact, triée sur la date d'ÉVÉNEMENT (§3.3).
+     * Relation « has one of many » : chargeable en eager loading, sans N+1.
+     */
+    public function derniereInteraction(): HasOne
+    {
+        return $this->hasOne(Interaction::class)->ofMany('date_evenement', 'max');
+    }
+
+    /**
+     * Tâche ouverte la plus urgente (échéance la plus proche parmi les tâches
+     * non faites). Chargeable en eager loading, sans N+1.
+     */
+    public function tacheOuverteUrgente(): HasOne
+    {
+        return $this->hasOne(Tache::class)->ofMany(
+            ['echeance' => 'min'],
+            fn ($query) => $query->whereNull('fait_le'),
+        );
+    }
+
+    /**
+     * Le contact a-t-il des coordonnées GPS ? Lecture des colonnes déjà
+     * chargées, aucune requête (§3.5 : l'absence de GPS est un état normal).
+     */
+    public function aDesCoordonnees(): bool
+    {
+        return $this->latitude !== null && $this->longitude !== null;
+    }
+}

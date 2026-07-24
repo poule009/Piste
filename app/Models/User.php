@@ -7,6 +7,7 @@ use App\Enums\RoleUtilisateur;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -82,6 +83,51 @@ class User extends Authenticatable
     public function entreprise(): BelongsTo
     {
         return $this->belongsTo(Entreprise::class);
+    }
+
+    /**
+     * Contacts dont l'utilisateur est le propriétaire ACTUEL. Le filtre par
+     * agent (l'agent ne voit que ses contacts, le responsable voit tout) n'est
+     * PAS automatique : il s'écrit explicitement dans les requêtes de liste à
+     * partir de la Phase 3 (§3.8), en s'appuyant sur cette relation.
+     */
+    public function contactsPossedes(): HasMany
+    {
+        return $this->hasMany(Contact::class, 'utilisateur_id');
+    }
+
+    /**
+     * Interactions dont l'utilisateur est l'auteur d'ORIGINE (§3.6). Distinct
+     * des contacts possédés : à la réassignation, l'historique ne change pas de
+     * main.
+     */
+    public function interactionsEcrites(): HasMany
+    {
+        return $this->hasMany(Interaction::class, 'utilisateur_id');
+    }
+
+    /**
+     * Relances assignées à l'utilisateur.
+     */
+    public function tachesAssignees(): HasMany
+    {
+        return $this->hasMany(Tache::class, 'utilisateur_id');
+    }
+
+    /**
+     * Modèles d'email personnels de l'utilisateur (§5.5).
+     */
+    public function modelesPersonnels(): HasMany
+    {
+        return $this->hasMany(ModeleEmail::class, 'utilisateur_id');
+    }
+
+    /**
+     * Emails envoyés par l'utilisateur (expéditeur).
+     */
+    public function emailsEnvoyes(): HasMany
+    {
+        return $this->hasMany(EmailEnvoye::class, 'utilisateur_id');
     }
 
     /**
