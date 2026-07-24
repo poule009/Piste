@@ -1,0 +1,76 @@
+@extends('layouts.app')
+
+@section('title', 'Profil')
+@section('nav-active', 'profil')
+
+@section('content')
+    <div class="flex flex-col gap-3.5">
+
+        @if (session('status'))
+            <x-alerte variante="succes">
+                @switch(session('status'))
+                    @case('profil-mis-a-jour') Vos informations ont été enregistrées. @break
+                    @case('mot-de-passe-mis-a-jour') Votre mot de passe a été mis à jour. @break
+                    @default {{ session('status') }}
+                @endswitch
+            </x-alerte>
+        @endif
+
+        {{-- Identité (l'email n'est pas modifiable en Phase 1) --}}
+        <div class="rounded-lg border border-bord bg-white p-5">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="truncate font-title text-2xl font-bold leading-tight">{{ $utilisateur->name }}</p>
+                    <p class="mt-1.5 truncate font-mono text-sm text-taupe-clair">{{ $utilisateur->email }}</p>
+                </div>
+                <span class="shrink-0 rounded-full border border-bord px-3 py-1.5 text-[13px] font-semibold text-taupe">
+                    {{ $utilisateur->role->libelle() }}
+                </span>
+            </div>
+            <p class="mt-4 border-t border-sep pt-4 text-sm text-taupe-clair">{{ $utilisateur->entreprise->nom }}</p>
+        </div>
+
+        {{-- Formulaire : nom + mode de travail --}}
+        <form method="POST" action="{{ route('profil.update') }}" class="flex flex-col gap-3.5">
+            @csrf
+            @method('PATCH')
+
+            <div class="rounded-lg border border-bord bg-white p-5">
+                <x-champ name="name" label="Votre nom" :value="$utilisateur->name" class="mb-0" />
+            </div>
+
+            <div class="rounded-lg border border-bord bg-white p-5">
+                <x-radio-mode :selected="$utilisateur->mode_travail"
+                              question="Comment travaillez-vous ?"
+                              hint="Adapte l'application à votre façon de prospecter." />
+            </div>
+
+            <x-bouton type="submit">Enregistrer</x-bouton>
+        </form>
+
+        {{-- Navigation secondaire --}}
+        <div class="overflow-hidden rounded-lg border border-bord bg-white">
+            <a href="{{ route('profil.mot-de-passe') }}"
+               class="flex min-h-tactile items-center justify-between px-5 py-3 text-base">
+                <span>Changer mon mot de passe</span><span class="text-xl text-taupe-clair">&rsaquo;</span>
+            </a>
+
+            @if ($utilisateur->estResponsable())
+                <a href="{{ route('equipe.index') }}"
+                   class="flex min-h-tactile items-center justify-between border-t border-sep px-5 py-3 text-base">
+                    <span>Mon équipe</span>
+                    <span class="flex items-center gap-2 text-taupe-clair">
+                        <span class="font-mono text-[15px]">{{ $utilisateur->entreprise->utilisateurs()->count() }}</span>
+                        <span class="text-xl">&rsaquo;</span>
+                    </span>
+                </a>
+            @endif
+        </div>
+
+        {{-- Déconnexion : toujours en POST --}}
+        <form method="POST" action="{{ route('deconnexion') }}">
+            @csrf
+            <x-bouton type="submit" variante="secondaire">Se déconnecter</x-bouton>
+        </form>
+    </div>
+@endsection

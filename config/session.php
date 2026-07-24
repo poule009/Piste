@@ -32,7 +32,9 @@ return [
     |
     */
 
-    'lifetime' => (int) env('SESSION_LIFETIME', 120),
+    // 30 jours (43200 min) : décision produit — les commerciaux ne doivent pas
+    // se reconnecter chaque matin. Voir case « Rester connecté » à la connexion.
+    'lifetime' => (int) env('SESSION_LIFETIME', 43200),
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 

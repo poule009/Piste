@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
@@ -39,6 +40,14 @@ class Entreprise extends Model
         return [
             'actif' => 'boolean',
         ];
+    }
+
+    /**
+     * Les utilisateurs (responsable et agents) de l'entreprise.
+     */
+    public function utilisateurs(): HasMany
+    {
+        return $this->hasMany(User::class);
     }
 
     protected static function booted(): void

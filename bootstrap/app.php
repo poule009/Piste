@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Middleware\EstResponsable;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -11,8 +14,21 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Alias du middleware de rôle : réserve une route au responsable.
+        $middleware->alias([
+            'responsable' => EstResponsable::class,
+        ]);
+
+        // Les invités non authentifiés sont redirigés vers notre route francisée.
+        $middleware->redirectGuestsTo(fn () => route('connexion'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Session expirée pendant l'envoi d'un formulaire (419) : on redirige
+        // vers la connexion avec un message explicite, plutôt qu'une page brute.
+        $exceptions->render(function (TokenMismatchException $e, Request $request) {
+            return redirect()
+                ->route('connexion')
+                ->withInput($request->except('_token', 'password', 'password_confirmation', 'current_password'))
+                ->with('status', 'Votre session a expiré. Reconnectez-vous puis renvoyez le formulaire.');
+        });
     })->create();

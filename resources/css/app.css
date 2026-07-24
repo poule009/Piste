@@ -1,10 +1,60 @@
 /*
  | Piste — Design system (Tailwind CSS v4, CSS-first config)
  |
- | Fonts loaded from Google Fonts. The @import statements must stay at the
- | very top of the file (CSS spec requires @import before any other rule).
+ | Polices AUTO-HÉBERGÉES (woff2, subset latin) : aucun appel réseau externe.
+ | La connexion des utilisateurs est parfois lente ; un @import Google Fonts
+ | bloquant retarderait le premier rendu. Les fichiers vivent dans
+ | resources/fonts et sont empaquetés par Vite.
  */
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Overpass:wght@700;800&display=swap');
+
+/* -- Fraunces (titres, wordmark) — variable sur l'axe optique, graisse 700 -- */
+@font-face {
+    font-family: 'Fraunces';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fonts/fraunces-700.woff2') format('woff2');
+}
+
+/* -- IBM Plex Sans (interface) -- */
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/ibm-plex-sans-400.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('../fonts/ibm-plex-sans-500.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fonts/ibm-plex-sans-600.woff2') format('woff2');
+}
+
+/* -- IBM Plex Mono (emails, dates, coordonnées) -- */
+@font-face {
+    font-family: 'IBM Plex Mono';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/ibm-plex-mono-400.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'IBM Plex Mono';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('../fonts/ibm-plex-mono-500.woff2') format('woff2');
+}
+
 @import 'tailwindcss';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -13,44 +63,50 @@
 @source '../**/*.js';
 
 @theme {
-    /* -- Typography ------------------------------------------------------ */
-    /* Overpass       -> titres, noms de contact, wordmark              */
-    /* IBM Plex Sans  -> interface, texte courant                       */
-    /* IBM Plex Mono  -> téléphones, dates, montants, GPS               */
-    --font-title: 'Overpass', ui-sans-serif, system-ui, sans-serif;
-    --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    /* -- Typographie (v3) --------------------------------------------------
+       Fraunces        -> titres d'écran, noms de contact, wordmark
+       IBM Plex Sans   -> interface, libellés, boutons, texte courant
+       IBM Plex Mono   -> emails, téléphones, dates, coordonnées, mots de passe */
+    --font-title: 'Fraunces', Georgia, 'Times New Roman', serif;
+    --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
 
-    /* -- Couleurs — Navy (structure, header, texte fort) ---------------- */
-    --color-navy: #1c2b3a;
-    --color-navy-700: #2a3e52;
-    --color-navy-500: #41586f;
+    /* -- Couleurs (v3) -----------------------------------------------------
+       Le fond d'écran est CRÈME, les champs et cartes sont BLANCS : c'est ce
+       contraste qui structure la page. */
+    --color-navy: #1c2b3a;         /* texte fort, header, bouton principal */
+    --color-amber: #e08d2c;        /* UNIQUEMENT signaux d'action + FAB « + » */
+    --color-amber-doux: #fbefdc;   /* mise en évidence discrète */
+    --color-vert: #3f7a5c;         /* succès */
+    --color-vert-doux: #e9f1ec;
+    --color-rouge: #b3402f;        /* erreur, destruction */
+    --color-rouge-doux: #f9eae7;
+    --color-creme: #f5f2ea;        /* fond d'écran */
+    --color-creme-fonce: #ebe5d8;  /* fonds inertes, bascule, champs désactivés */
+    --color-bord: #ddd5c7;         /* bordures de champ et de carte */
+    --color-sep: #e8e1d4;          /* séparateurs internes */
+    --color-taupe: #6b6459;        /* texte secondaire */
+    --color-taupe-clair: #8c8478;  /* métadonnées, placeholders */
 
-    /* -- Couleurs — Amber (action principale, accent) ------------------- */
-    --color-amber: #e08d2c;
-    --color-amber-dark: #a9641a;
-    --color-amber-soft: #fbeedc;
-    --color-amber-border: #efcfa3;
+    /* -- Rayons ------------------------------------------------------------ */
+    --radius-md: 12px; /* champs, boutons, petites cartes */
+    --radius-lg: 16px; /* cartes, panneaux */
+    --radius-xl: 20px; /* cadre d'écran */
 
-    /* -- Couleurs — Vert (succès, validation) --------------------------- */
-    --color-vert: #3f7a5c;
-    --color-vert-dark: #2f5c45;
-    --color-vert-soft: #e3efe8;
-    --color-vert-border: #b9d6c6;
-
-    /* -- Couleurs — Rouge (erreur, danger) ------------------------------ */
-    --color-rouge: #b3402f;
-    --color-rouge-dark: #8e3125;
-    --color-rouge-soft: #fbeae7;
-    --color-rouge-border: #efc3bb;
-
-    /* -- Espacements ----------------------------------------------------- */
-    /* Hauteur/largeur minimale de tout élément touchable.               */
-    /* Utilisable via min-h-tactile, h-tactile, p-tactile, etc.         */
+    /* -- Espacements -------------------------------------------------------
+       Hauteur/largeur minimale de tout élément touchable (48px).
+       La hauteur des champs et boutons (56px) utilise l'échelle native h-14. */
     --spacing-tactile: 48px;
+}
 
-    /* -- Rayons ---------------------------------------------------------- */
-    --radius-md: 12px; /* boutons, champs, cartes  */
-    --radius-lg: 16px; /* panneaux, modales        */
+/* Fond d'écran crème par défaut. */
+html,
+body {
+    background: var(--color-creme);
+    -webkit-text-size-adjust: 100%;
+}
+
+/* Masque les éléments Alpine (x-cloak) tant que le composant n'est pas monté. */
+[x-cloak] {
+    display: none !important;
 }

@@ -4,43 +4,42 @@
 ])
 
 @php
-    // 4 entrées maximum. `route` reste null tant que les écrans métier
-    // n'existent pas (Phase 1+) : on rend alors un simple <button>.
-    $items = [
-        ['key' => 'journee',  'label' => 'Ma journée', 'route' => null],
-        ['key' => 'contacts', 'label' => 'Contacts',   'route' => null],
-        ['key' => 'carte',    'label' => 'Carte',       'route' => null],
-        ['key' => 'profil',   'label' => 'Profil',      'route' => null],
-    ];
+    // L'onglet Carte est masqué pour les commerciaux exclusivement téléphone.
+    $carteVisible = auth()->user()?->mode_travail?->carteVisible() ?? true;
+
+    // 4 entrées maximum, jamais 5. `route` reste null pour les écrans métier
+    // pas encore livrés (Phase 1+) : on rend alors un simple <button>.
+    $items = array_values(array_filter([
+        ['key' => 'journee',  'label' => 'Ma journée', 'route' => 'ma-journee', 'icone' => 'journee'],
+        ['key' => 'contacts', 'label' => 'Contacts',   'route' => null,         'icone' => 'contacts'],
+        ['key' => 'carte',    'label' => 'Carte',       'route' => null,         'icone' => 'carte', 'visible' => $carteVisible],
+        ['key' => 'profil',   'label' => 'Profil',      'route' => 'profil',     'icone' => 'profil'],
+    ], fn ($item) => $item['visible'] ?? true));
 @endphp
 
-{{--
-    Barre de navigation basse, fixe.
-    - Fond blanc, bordure supérieure grise.
-    - Chaque entrée fait au moins 60px de haut (cible tactile confortable).
-    - Entrée active : texte navy + icône amber. Autres : gris 400.
-    - Respecte la zone sûre iOS (barre d'accueil) via env(safe-area-inset-bottom).
---}}
-<nav
-    class="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-md border-t border-gray-200 bg-white"
-    style="padding-bottom: env(safe-area-inset-bottom);"
-    aria-label="Navigation principale"
->
-    <ul class="grid grid-cols-4">
+{{-- Barre de navigation basse, collée en bas de l'écran. Fond blanc, bord crème. --}}
+<nav class="sticky bottom-0 z-20 shrink-0 border-t border-bord bg-white"
+     style="padding-bottom: env(safe-area-inset-bottom);"
+     aria-label="Navigation principale">
+    <ul class="grid" style="grid-template-columns: repeat({{ count($items) }}, minmax(0, 1fr));">
         @foreach ($items as $item)
-            @php $isActive = $active === $item['key']; @endphp
+            @php
+                $isActive = $active === $item['key'];
+                $classes = 'flex min-h-tactile w-full flex-col items-center justify-center gap-[3px] px-1 pt-1.5 pb-1 '
+                    .($isActive ? 'text-navy font-semibold' : 'text-taupe-clair');
+            @endphp
             <li>
-                <button
-                    type="button"
-                    @if ($isActive) aria-current="page" @endif
-                    class="flex min-h-[60px] w-full flex-col items-center justify-center gap-1 px-1 py-2
-                        {{ $isActive ? 'text-navy' : 'text-gray-400' }}"
-                >
-                    <span class="{{ $isActive ? 'text-amber' : 'text-gray-400' }}">
-                        <x-nav-icon :name="$item['key']" />
-                    </span>
-                    <span class="text-[11px] font-medium leading-none">{{ $item['label'] }}</span>
-                </button>
+                @if ($item['route'])
+                    <a href="{{ route($item['route']) }}" @if ($isActive) aria-current="page" @endif class="{{ $classes }}">
+                        <x-nav-icon :name="$item['icone']" />
+                        <span class="text-xs leading-none">{{ $item['label'] }}</span>
+                    </a>
+                @else
+                    <button type="button" @if ($isActive) aria-current="page" @endif class="{{ $classes }}">
+                        <x-nav-icon :name="$item['icone']" />
+                        <span class="text-xs leading-none">{{ $item['label'] }}</span>
+                    </button>
+                @endif
             </li>
         @endforeach
     </ul>
