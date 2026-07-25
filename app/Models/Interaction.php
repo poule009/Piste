@@ -7,11 +7,13 @@ use App\Enums\TypeInteraction;
 use App\Models\Concerns\AppartientAEntreprise;
 use App\Models\Concerns\ReprendEntrepriseDuContact;
 use Database\Factories\InteractionFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 /**
  * Une ligne du journal d'un contact (voir brief §3.2).
@@ -72,6 +74,36 @@ class Interaction extends Model
                 $interaction->date_evenement = now();
             }
         });
+    }
+
+    /**
+     * L'interaction est-elle encore MODIFIABLE (§3.10) ? Vrai tant que sa date de
+     * saisie (`created_at`, pas la date d'événement) est dans le délai de
+     * correction. Passé ce délai, elle est figée : on corrige par ajout.
+     *
+     * La borne est calculée depuis la config (défaut 48 h) et jamais stockée : un
+     * champ « figé » en base mentirait dès que le délai changerait.
+     */
+    public function estModifiable(): bool
+    {
+        if ($this->created_at === null) {
+            return false;
+        }
+
+        $heures = (int) config('piste.delai_correction_heures', 48);
+
+        return $this->created_at->greaterThan(Carbon::now()->subHours($heures));
+    }
+
+    /**
+     * Interactions encore dans le délai de correction. Miroir SQL de
+     * estModifiable(), pour filtrer une liste sans charger chaque modèle.
+     */
+    public function scopeModifiables(Builder $query): Builder
+    {
+        $heures = (int) config('piste.delai_correction_heures', 48);
+
+        return $query->where('created_at', '>', Carbon::now()->subHours($heures));
     }
 
     public function contact(): BelongsTo

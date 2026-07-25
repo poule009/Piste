@@ -6,6 +6,7 @@ use App\Models\Concerns\AppartientAEntreprise;
 use App\Models\Concerns\ReprendEntrepriseDuContact;
 use App\Services\NormalisationTelephone;
 use Database\Factories\InterlocuteurFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -56,6 +57,21 @@ class Interlocuteur extends Model
                 $interlocuteur->email = mb_strtolower(trim($interlocuteur->email));
             }
         });
+    }
+
+    /**
+     * Tri « vu le plus récemment » (§3.7) : l'interlocuteur dont la dernière
+     * interaction (par date d'événement) est la plus récente d'abord. Sert à
+     * présélectionner, dans un compte-rendu, la personne rencontrée la dernière
+     * fois. `withMax` évite tout N+1 ; ceux jamais rencontrés (null) passent en
+     * fin de liste.
+     */
+    public function scopeParVueRecente(Builder $query): Builder
+    {
+        return $query
+            ->withMax('interactions as vu_le', 'date_evenement')
+            ->orderByRaw('vu_le IS NULL')
+            ->orderByDesc('vu_le');
     }
 
     public function contact(): BelongsTo

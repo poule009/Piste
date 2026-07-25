@@ -32,7 +32,7 @@ class ContactHistoriqueController extends Controller
         // Défilement infini : les pages suivantes ne renvoient que les lignes,
         // sentinelle comprise (d'où paginable).
         if ($request->query('fragment') === 'liste') {
-            return view('contacts._timeline', ['interactions' => $interactions, 'paginable' => true]);
+            return view('contacts._timeline', ['interactions' => $interactions, 'paginable' => true, 'actions' => true]);
         }
 
         return view('contacts.historique', [

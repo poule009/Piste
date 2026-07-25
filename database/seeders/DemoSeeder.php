@@ -15,6 +15,7 @@ use App\Models\ModeleEmail;
 use App\Models\Tache;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -37,6 +38,25 @@ class DemoSeeder extends Seeder
     {
         $this->creerBimoTech();
         $this->creerTerangaDistribution();
+        $this->vieillirLaSaisieDesLignesHistoriques();
+    }
+
+    /**
+     * Aligne la date de SAISIE (created_at) des interactions anciennes sur leur
+     * date d'événement (Phase 4, §3.10). Un compte-rendu se saisit sur place, le
+     * jour de l'échange : une visite d'il y a trois mois a donc été saisie il y a
+     * trois mois, et se trouve figée (délai de 48 h dépassé). Sans ce recalage,
+     * toutes les lignes du seed porteraient created_at = maintenant et seraient
+     * indûment « modifiables ». Les lignes de moins de 48 h restent modifiables.
+     *
+     * withoutGlobalScopes : aucun utilisateur n'est authentifié pendant le seed,
+     * le scope entreprise filtrerait sur une valeur nulle.
+     */
+    private function vieillirLaSaisieDesLignesHistoriques(): void
+    {
+        Interaction::withoutGlobalScopes()
+            ->where('date_evenement', '<', now()->subHours(48))
+            ->update(['created_at' => DB::raw('date_evenement')]);
     }
 
     /**
@@ -181,6 +201,25 @@ class DemoSeeder extends Seeder
         ]);
         Tache::factory()->for($almadies, 'contact')->aVenir()->create([
             'utilisateur_id' => $resp->id, 'libelle' => 'Repasser avec les échantillons',
+        ]);
+
+        // === Contact EN ESSAI (Phase 4, §3.2) : produit installé, relance « Fin d'essai » à venir ===
+        $ngor = Contact::factory()->for($terrain, 'utilisateur')->create([
+            'nom' => 'Pharmacie de Ngor', 'statut' => StatutContact::EnEssai, 'zone' => 'Ngor',
+        ]);
+        $essai = Interaction::factory()->for($ngor, 'contact')->type(TypeInteraction::Visite)->create([
+            'utilisateur_id' => $terrain->id,
+            'note' => 'Plateforme installée sur place, période d\'essai lancée.',
+            'statut_resultant' => StatutContact::EnEssai,          // Visite AVEC passage en essai : une seule ligne (§3.4)
+            'date_evenement' => now()->subDays(4),
+        ]);
+        // La fin d'essai est une relance ORDINAIRE, à une date : aucun compteur de
+        // jours n'est stocké (§3.3).
+        Tache::factory()->for($ngor, 'contact')->create([
+            'utilisateur_id' => $terrain->id,
+            'interaction_id' => $essai->id,
+            'libelle' => 'Fin d\'essai — faire le point',
+            'echeance' => today()->addWeeks(3),
         ]);
 
         // === DOUBLON VOLONTAIRE entre deux agents de la même entreprise (§8, prépare la Phase 3) ===

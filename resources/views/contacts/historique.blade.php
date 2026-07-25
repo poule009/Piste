@@ -15,7 +15,7 @@
         @else
             <div class="rounded-lg border border-bord bg-white px-4 py-4">
                 <div id="historique" data-liste-infinie class="border-l-2 border-sep pl-4">
-                    @include('contacts._timeline', ['paginable' => true])
+                    @include('contacts._timeline', ['paginable' => true, 'actions' => true])
                 </div>
             </div>
         @endif

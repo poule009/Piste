@@ -4,10 +4,12 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\InscriptionEntrepriseController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Http\Controllers\CompteRenduController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ContactHistoriqueController;
 use App\Http\Controllers\ContactPositionController;
 use App\Http\Controllers\EquipeController;
+use App\Http\Controllers\InteractionController;
 use App\Http\Controllers\InterlocuteurController;
 use App\Http\Controllers\MaJourneeController;
 use App\Http\Controllers\ProfilController;
@@ -79,6 +81,24 @@ Route::middleware('auth')->group(function () {
     Route::get('/interlocuteurs/{interlocuteur}/modifier', [InterlocuteurController::class, 'edit'])->whereNumber('interlocuteur')->name('interlocuteurs.edit');
     Route::patch('/interlocuteurs/{interlocuteur}', [InterlocuteurController::class, 'update'])->whereNumber('interlocuteur')->name('interlocuteurs.update');
     Route::delete('/interlocuteurs/{interlocuteur}', [InterlocuteurController::class, 'destroy'])->whereNumber('interlocuteur')->name('interlocuteurs.destroy');
+
+    /*
+    |----------------------------------------------------------------------
+    | Compte-rendu & corrections (interactions) — Phase 4
+    |
+    | Le compte-rendu depuis une fiche existante ; l'édition dans les 48 h et la
+    | correction par ajout au-delà (§3.10). Aucune route de suppression : une
+    | interaction ne s'efface jamais. Paramètres numériques verrouillés, résolus à
+    | la main dans les contrôleurs (isolation par agent, §3.1).
+    |----------------------------------------------------------------------
+    */
+    Route::get('/contacts/{contact}/compte-rendu', [CompteRenduController::class, 'create'])->whereNumber('contact')->name('comptes-rendus.create');
+    Route::post('/contacts/{contact}/compte-rendu', [CompteRenduController::class, 'store'])->whereNumber('contact')->name('comptes-rendus.store');
+
+    Route::get('/interactions/{interaction}/modifier', [InteractionController::class, 'edit'])->whereNumber('interaction')->name('interactions.edit');
+    Route::patch('/interactions/{interaction}', [InteractionController::class, 'update'])->whereNumber('interaction')->name('interactions.update');
+    Route::get('/interactions/{interaction}/correction', [InteractionController::class, 'correction'])->whereNumber('interaction')->name('interactions.correction');
+    Route::post('/interactions/{interaction}/correction', [InteractionController::class, 'correctionStore'])->whereNumber('interaction')->name('interactions.correction.store');
 
     // Vérification de doublon à la sortie d'un champ, limitée en fréquence (§5).
     Route::post('/verification/doublon', VerificationDoublonController::class)

@@ -44,7 +44,15 @@
                     Ce numéro est déjà enregistré sur cette fiche. Ajoutez-y votre compte-rendu.
                 </x-alerte>
             </div>
-        @elseif (in_array(session('status'), ['contact-cree', 'contact-modifie', 'contact-restaure', 'position-reprise', 'interlocuteur-ajoute', 'interlocuteur-modifie', 'interlocuteur-supprime'], true))
+        @elseif (session('status') === 'compte-rendu-enregistre')
+            <div class="px-4 pt-4">
+                <x-alerte variante="succes">Compte-rendu enregistré.</x-alerte>
+            </div>
+        @elseif (session('status') === 'correction-ajoutee')
+            <div class="px-4 pt-4">
+                <x-alerte variante="succes">Correction ajoutée en tête de l'historique.</x-alerte>
+            </div>
+        @elseif (in_array(session('status'), ['contact-cree', 'contact-modifie', 'contact-restaure', 'position-reprise', 'interaction-modifiee', 'interlocuteur-ajoute', 'interlocuteur-modifie', 'interlocuteur-supprime'], true))
             <div class="px-4 pt-4">
                 <x-alerte variante="succes">Modifications enregistrées.</x-alerte>
             </div>
@@ -142,7 +150,7 @@
                         <p class="text-[15px] text-taupe">Aucune interaction pour l'instant.</p>
                     @else
                         <div class="border-l-2 border-sep pl-4">
-                            @include('contacts._timeline', ['interactions' => $interactions])
+                            @include('contacts._timeline', ['interactions' => $interactions, 'actions' => true])
                         </div>
                         @if ($totalInteractions > $interactions->count())
                             <a href="{{ route('contacts.historique', $contact) }}"
@@ -154,13 +162,9 @@
                 </div>
             </section>
 
-            {{-- Action principale : inopérante jusqu'à la Phase 4, mais visible (§9). --}}
+            {{-- Action principale : le geste central du produit (§3.1). --}}
             <div class="mt-6 mb-2">
-                <button type="button" disabled aria-disabled="true"
-                        class="flex h-14 w-full items-center justify-center rounded-md bg-creme-fonce px-4 text-[17px] font-semibold text-taupe-clair"
-                        title="Disponible en Phase 4">
-                    Ajouter un compte-rendu
-                </button>
+                <x-bouton :href="route('comptes-rendus.create', $contact)">Ajouter un compte-rendu</x-bouton>
             </div>
         </div>
     </div>

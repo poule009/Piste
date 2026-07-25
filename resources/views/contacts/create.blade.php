@@ -2,6 +2,26 @@
 
 @section('title', 'Nouvelle pharmacie')
 
+@php
+    $mode = auth()->user()->mode_travail;
+    $mixte = $mode === \App\Enums\ModeTravail::Mixte;
+
+    // Type par défaut de la première visite : visite (le cas courant sur le
+    // terrain, cf. maquette). En mixte, le GPS pourra le basculer sur « appel »
+    // s'il n'y a pas de position (§3.5) ; hors mixte, il est simplement forcé.
+    $typeDefaut = match ($mode) {
+        \App\Enums\ModeTravail::Telephone => 'appel',
+        default => 'visite',
+    };
+
+    $interlocuteurDefaut = old('interlocuteur_id')
+        ?? (old('nouvel_interlocuteur.nom') !== null ? 'nouveau' : '');
+
+    $statuts = \App\Enums\StatutContact::cases();
+    $durees = \App\Enums\DureeEssai::cases();
+    $statutDefaut = old('statut', \App\Enums\StatutContact::Nouveau->value);
+@endphp
+
 @section('content')
     <x-entete titre="Nouvelle pharmacie" :retour="route('contacts.index')" petit />
 
@@ -11,6 +31,11 @@
             csrf: '{{ csrf_token() }}',
             latInit: '{{ old('latitude') }}',
             lngInit: '{{ old('longitude') }}',
+            mixte: {{ $mixte ? 'true' : 'false' }},
+            typeDefaut: '{{ old('type', $typeDefaut) }}',
+            statutDefaut: '{{ $statutDefaut }}',
+            interlocuteurDefaut: '{{ $interlocuteurDefaut }}',
+            dureeEssaiDefaut: '{{ old('duree_essai') }}',
          })">
 
         {{-- Indicateur GPS : trois états, aucun ne bloque l'enregistrement (§3.6). --}}
@@ -32,6 +57,9 @@
         <form method="POST" action="{{ route('contacts.store') }}">
             @csrf
 
+            {{-- Marqueur : cette création enchaîne le premier compte-rendu (§3.1). --}}
+            <input type="hidden" name="avec_compte_rendu" value="1">
+
             {{-- Coordonnées captées en arrière-plan. Repopulées depuis old() après
                  une erreur de validation : elles ne sont jamais perdues (§7). --}}
             <input type="hidden" name="latitude" x-bind:value="latitude">
@@ -52,8 +80,7 @@
                      x-on:blur="verifierTelephone($event.target.value)" />
 
             {{-- Doublon : mon contact → lien vers la fiche ; collègue → blocage sans
-                 aucun détail (§7). Le message serveur est déjà géré à la soumission ;
-                 ceci est l'aperçu immédiat à la sortie du champ. --}}
+                 aucun détail (§7). --}}
             <div x-show="doublon && doublon.etat === 'mien'" x-cloak class="mb-5 -mt-2">
                 <x-alerte variante="neutre" titre="Vous suivez déjà ce contact">
                     <span x-text="doublon && doublon.zone ? doublon.pharmacie + ', à ' + doublon.zone + '.' : (doublon ? doublon.pharmacie + '.' : '')"></span>
@@ -75,6 +102,14 @@
             <x-champ name="adresse" label="Adresse" placeholder="Rue, repère visible"
                      hint="Utile surtout quand la position n'a pas pu être captée." />
 
+            {{-- Séparateur : fin du bloc contact, début du compte-rendu (§8). --}}
+            <div class="mb-[22px] border-t border-bord"></div>
+
+            <x-compte-rendu-corps :mixte="$mixte"
+                                  :statuts="$statuts"
+                                  :durees="$durees"
+                                  :interlocuteurs="collect()" />
+
             {{-- Bouton désactivé UNIQUEMENT dans le cas « collègue » : la création
                  est alors impossible. Le cas « mien » n'empêche pas de continuer. --}}
             <button type="submit" x-bind:disabled="bloque"
@@ -82,28 +117,29 @@
                     class="flex h-14 w-full items-center justify-center rounded-md px-4 text-[17px] font-semibold">
                 Enregistrer
             </button>
-
-            <x-alerte variante="neutre" class="mt-6">
-                <strong class="font-semibold">Zone d'accroche Phase 4.</strong> Le compte-rendu — note, interlocuteur,
-                statut, relance — viendra s'insérer ici, sous ce formulaire, sur le même écran.
-            </x-alerte>
         </form>
     </div>
+
+    @include('comptes-rendus._script')
 
     <script>
         document.addEventListener('alpine:init', function () {
             Alpine.data('creationContact', function (config) {
                 return {
+                    // Agrège l'état partagé du compte-rendu (type, statut,
+                    // interlocuteur, durée) au x-data de la création.
+                    ...compteRenduData(config),
+
                     gps: 'attente',
                     latitude: config.latInit || '',
                     longitude: config.lngInit || '',
                     doublon: null,
+                    mixte: config.mixte,
 
                     init() {
-                        // Coordonnées déjà présentes (retour d'une erreur de
-                        // validation) : on les garde, inutile de recapter.
                         if (this.latitude && this.longitude) {
                             this.gps = 'ok';
+                            this.syncTypeAvecGps();
                             return;
                         }
                         this.capterPosition();
@@ -112,6 +148,7 @@
                     capterPosition() {
                         if (!('geolocation' in navigator)) {
                             this.gps = 'absent';
+                            this.syncTypeAvecGps();
                             return;
                         }
                         this.gps = 'attente';
@@ -120,10 +157,20 @@
                                 this.latitude = pos.coords.latitude.toFixed(6);
                                 this.longitude = pos.coords.longitude.toFixed(6);
                                 this.gps = 'ok';
+                                this.syncTypeAvecGps();
                             },
-                            () => { this.gps = 'absent'; },
+                            () => { this.gps = 'absent'; this.syncTypeAvecGps(); },
                             { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
                         );
+                    },
+
+                    // En mode mixte, le type par défaut suit la présence de position
+                    // (§3.5) : visite si captée, appel sinon — tant que l'utilisateur
+                    // n'a pas choisi lui-même.
+                    syncTypeAvecGps() {
+                        if (this.mixte && !this.typeTouche) {
+                            this.type = this.gps === 'ok' ? 'visite' : 'appel';
+                        }
                     },
 
                     verifierTelephone(valeur) {

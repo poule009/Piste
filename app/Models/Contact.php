@@ -278,9 +278,53 @@ class Contact extends Model
     {
         return match ($this->statut) {
             StatutContact::Signe => ['texte' => 'Signé', 'style' => 'contour', 'ton' => 'vert', 'barre' => 'vert'],
+            StatutContact::EnEssai => ['texte' => 'En essai', 'style' => 'contour', 'ton' => 'amber', 'barre' => 'amber'],
             StatutContact::Interesse => ['texte' => 'Intéressé', 'style' => 'contour', 'ton' => 'amber', 'barre' => 'neutre'],
             StatutContact::PasInteresse => ['texte' => 'Pas intéressé', 'style' => 'contour', 'ton' => 'mort', 'barre' => 'neutre'],
             default => ['texte' => $this->statut->libelle(), 'style' => 'contour', 'ton' => 'neutre', 'barre' => 'neutre'],
         };
+    }
+
+    /**
+     * Reflète sur le contact le statut résultant d'un compte-rendu (§3.8).
+     *
+     * Comparaison au statut COURANT : si l'utilisateur choisit la valeur déjà en
+     * place, rien ne change — « une visite = une ligne, pas deux ». Retourne true
+     * seulement si le statut a réellement bougé, pour que l'appelant sache s'il
+     * doit porter `statut_resultant` sur l'interaction.
+     */
+    public function refleterStatut(StatutContact $choisi): bool
+    {
+        if ($this->statut === $choisi) {
+            return false;
+        }
+
+        $this->statut = $choisi;
+        $this->save();
+
+        return true;
+    }
+
+    /**
+     * Recalcule le statut courant à partir de l'historique (§3.10).
+     *
+     * Le statut courant est celui de l'interaction la plus récente (par date
+     * d'ÉVÉNEMENT) qui l'a modifié — c.-à-d. qui porte un `statut_resultant`.
+     * Utilisé après l'édition d'une ligne : corriger une visite ancienne ne doit
+     * PAS écraser un statut fixé depuis par une visite plus récente. En l'absence
+     * de toute ligne portant un statut, le statut courant est laissé tel quel.
+     */
+    public function recalculerStatutDepuisHistorique(): void
+    {
+        $recente = $this->interactions()
+            ->whereNotNull('statut_resultant')
+            ->orderByDesc('date_evenement')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($recente !== null && $recente->statut_resultant !== $this->statut) {
+            $this->statut = $recente->statut_resultant;
+            $this->save();
+        }
     }
 }

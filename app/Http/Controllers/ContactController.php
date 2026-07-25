@@ -8,6 +8,7 @@ use App\Http\Requests\ContactUpdateRequest;
 use App\Models\Contact;
 use App\Models\Interaction;
 use App\Models\User;
+use App\Services\EnregistrementCompteRendu;
 use App\Services\NormalisationTelephone;
 use App\Services\RechercheDoublon;
 use Illuminate\Contracts\View\View;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Les contacts (pharmacies) — cœur de la Phase 3.
@@ -97,15 +99,20 @@ class ContactController extends Controller
     }
 
     /**
-     * Enregistre un contact.
+     * Enregistre un contact — éventuellement avec son premier compte-rendu greffé
+     * (Phase 4, §3.1).
      *
-     * Le propriétaire est l'utilisateur connecté (jamais la requête) ; le statut
-     * reste à son défaut `nouveau` ; l'entreprise est reprise du propriétaire par
-     * le modèle. Une re-vérification serveur du doublon téléphone double le
-     * contrôle JS (contournable, ou silencieusement échoué) : c'est la barrière
-     * qui fait foi.
+     * Le propriétaire est l'utilisateur connecté (jamais la requête) ; l'entreprise
+     * est reprise du propriétaire par le modèle. Le contact démarre au statut
+     * `nouveau` : quand un compte-rendu est greffé, c'est le SERVICE qui fait
+     * bouger le statut, de sorte que la première visite enregistre son changement
+     * (une visite = une ligne). On n'affecte donc jamais `statut` au contact ici.
+     *
+     * Création du contact et écriture du compte-rendu sont ATOMIQUES : si l'une
+     * échoue, l'autre est annulée (§3.1). Le doublon téléphone de la Phase 3 reste
+     * la première barrière, avant toute écriture.
      */
-    public function store(ContactStoreRequest $request): RedirectResponse
+    public function store(ContactStoreRequest $request, EnregistrementCompteRendu $service): RedirectResponse
     {
         $user = $request->user();
         $donnees = $request->validated();
@@ -114,13 +121,32 @@ class ContactController extends Controller
             return $redirection;
         }
 
-        $contact = new Contact($donnees);
+        // Uniquement les champs du CONTACT : `statut` est volontairement exclu (il
+        // vient du compte-rendu, appliqué par le service), tout comme les champs du
+        // compte-rendu, qui ne sont pas du ressort du modèle Contact.
+        $contact = new Contact([
+            'nom' => $donnees['nom'],
+            'zone' => $donnees['zone'] ?? null,
+            'telephone' => $donnees['telephone'] ?? null,
+            'adresse' => $donnees['adresse'] ?? null,
+            'latitude' => $donnees['latitude'] ?? null,
+            'longitude' => $donnees['longitude'] ?? null,
+        ]);
         $contact->utilisateur_id = $user->id;
-        $contact->save();
+
+        $avecCompteRendu = $request->avecCompteRendu();
+
+        DB::transaction(function () use ($contact, $service, $user, $donnees, $avecCompteRendu): void {
+            $contact->save();
+
+            if ($avecCompteRendu) {
+                $service->enregistrer($contact, $user, $donnees);
+            }
+        });
 
         return redirect()
             ->route('contacts.show', $contact)
-            ->with('status', 'contact-cree');
+            ->with('status', $avecCompteRendu ? 'compte-rendu-enregistre' : 'contact-cree');
     }
 
     /**
