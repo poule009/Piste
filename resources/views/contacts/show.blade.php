@@ -1,0 +1,191 @@
+@extends('layouts.invite')
+
+@section('title', $contact->nom)
+
+@section('content')
+@php
+    $relance = $contact->apercuRelance();
+    $badgeStatut = $contact->badgeStatut();
+
+    // Décompte annoncé par la confirmation de suppression (§3.7).
+    $nbHistorique = $totalInteractions;
+    $nbInterlocuteurs = $contact->interlocuteurs->count();
+    $nbRelances = $contact->taches_count;
+@endphp
+
+<div x-data="{ menu: false, confirmer: false }" class="flex min-h-screen flex-col">
+    {{-- En-tête : retour, titre, menu d'actions ⋯ --}}
+    <div class="flex shrink-0 items-center gap-1 bg-navy py-4 pl-2 pr-2 text-white">
+        <a href="{{ route('contacts.index') }}"
+           class="flex min-h-tactile w-12 shrink-0 items-center justify-center text-[26px] leading-none"
+           aria-label="Retour">&#8249;</a>
+        <h2 class="flex-1 truncate font-title text-[22px] font-bold leading-none">Contact</h2>
+
+        <div class="relative shrink-0">
+            <button type="button" x-on:click="menu = !menu"
+                    class="flex min-h-tactile w-11 items-center justify-center text-2xl leading-none"
+                    aria-label="Actions">&#8943;</button>
+            <div x-show="menu" x-cloak x-on:click.outside="menu = false"
+                 class="absolute right-0 top-12 z-20 w-60 overflow-hidden rounded-lg border border-bord bg-white text-navy shadow-[0_12px_32px_rgba(28,43,58,.16)]">
+                <a href="{{ route('contacts.edit', $contact) }}"
+                   class="flex min-h-tactile items-center px-5 py-3 text-base">Modifier la pharmacie</a>
+                <button type="button" x-on:click="menu = false; confirmer = true"
+                        class="flex min-h-tactile w-full items-center border-t border-sep px-5 py-3 text-left text-base font-medium text-rouge">
+                    Supprimer la pharmacie
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto">
+        @if (session('status') === 'doublon-mien')
+            <div class="px-4 pt-4">
+                <x-alerte variante="neutre" titre="Vous suivez déjà ce contact">
+                    Ce numéro est déjà enregistré sur cette fiche. Ajoutez-y votre compte-rendu.
+                </x-alerte>
+            </div>
+        @elseif (in_array(session('status'), ['contact-cree', 'contact-modifie', 'contact-restaure', 'position-reprise', 'interlocuteur-ajoute', 'interlocuteur-modifie', 'interlocuteur-supprime'], true))
+            <div class="px-4 pt-4">
+                <x-alerte variante="succes">Modifications enregistrées.</x-alerte>
+            </div>
+        @endif
+
+        {{-- Tête de fiche : nom, zone · adresse, badges --}}
+        <div class="border-b border-bord bg-white px-4 py-5">
+            <h1 class="font-title text-[28px] font-bold leading-tight">{{ $contact->nom }}</h1>
+            @if ($contact->zone || $contact->adresse)
+                <p class="mt-1.5 text-[15px] text-taupe">{{ collect([$contact->zone, $contact->adresse])->filter()->implode(' · ') }}</p>
+            @endif
+            <div class="mt-3.5 flex flex-wrap gap-2">
+                @if ($relance)
+                    @if ($relance['etat'] === 'retard')
+                        <x-badge ton="rouge" style="plein">En retard · {{ $relance['jours'] }}j</x-badge>
+                    @else
+                        <x-badge ton="amber" style="plein">Aujourd'hui</x-badge>
+                    @endif
+                @endif
+                <x-badge :ton="$badgeStatut['ton']" style="contour">{{ $badgeStatut['texte'] }}</x-badge>
+            </div>
+        </div>
+
+        <div class="p-4">
+            {{-- Officine : téléphone tapable --}}
+            @if ($contact->telephone)
+                <section class="mb-2.5">
+                    <p class="mb-2.5 mt-5 text-[13px] font-semibold uppercase tracking-wide text-taupe">Officine</p>
+                    <div class="overflow-hidden rounded-lg border border-bord bg-white">
+                        <a href="tel:{{ $contact->telephone }}"
+                           class="flex min-h-tactile items-center justify-between gap-3 px-4 py-3 text-navy">
+                            <span class="min-w-0">
+                                <span class="block text-[13px] text-taupe-clair">Téléphone</span>
+                                <span class="mt-0.5 block truncate font-mono text-base">{{ $contact->telephone }}</span>
+                            </span>
+                            <span class="shrink-0 text-lg text-taupe-clair" aria-hidden="true">&#9742;</span>
+                        </a>
+                    </div>
+                </section>
+            @endif
+
+            {{-- Interlocuteurs --}}
+            <section class="mb-2.5">
+                <p class="mb-2.5 mt-5 text-[13px] font-semibold uppercase tracking-wide text-taupe">Interlocuteurs</p>
+                <div class="overflow-hidden rounded-lg border border-bord bg-white">
+                    @foreach ($contact->interlocuteurs as $interlocuteur)
+                        <div class="flex items-start justify-between gap-3 border-b border-sep px-4 py-3 last:border-b-0">
+                            <div class="min-w-0">
+                                <p class="font-title text-[17px] font-bold">{{ $interlocuteur->nom }}</p>
+                                @if ($interlocuteur->poste)
+                                    <p class="mt-0.5 text-sm text-taupe">{{ $interlocuteur->poste }}</p>
+                                @endif
+                                @if ($interlocuteur->telephone)
+                                    <a href="tel:{{ $interlocuteur->telephone }}" class="mt-1.5 block truncate font-mono text-base text-navy">{{ $interlocuteur->telephone }}</a>
+                                @endif
+                                @if ($interlocuteur->email)
+                                    <a href="mailto:{{ $interlocuteur->email }}" class="block truncate font-mono text-base text-navy">{{ $interlocuteur->email }}</a>
+                                @endif
+                            </div>
+
+                            <div x-data="{ actions: false }" class="relative shrink-0">
+                                <button type="button" x-on:click="actions = !actions"
+                                        class="flex min-h-tactile w-10 items-start justify-center text-xl text-taupe-clair"
+                                        aria-label="Actions">&#8943;</button>
+                                <div x-show="actions" x-cloak x-on:click.outside="actions = false"
+                                     class="absolute right-0 top-11 z-10 w-56 overflow-hidden rounded-lg border border-bord bg-white shadow-[0_12px_32px_rgba(28,43,58,.16)]">
+                                    <a href="{{ route('interlocuteurs.edit', $interlocuteur) }}"
+                                       class="flex min-h-tactile items-center px-5 py-3 text-left text-base">Modifier</a>
+                                    <form method="POST" action="{{ route('interlocuteurs.destroy', $interlocuteur) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit"
+                                                class="flex min-h-tactile w-full items-center border-t border-sep px-5 py-3 text-left text-base font-medium text-rouge">
+                                            Supprimer
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+
+                    <a href="{{ route('interlocuteurs.create', $contact) }}"
+                       class="flex min-h-tactile items-center justify-between gap-3 px-4 py-3 text-navy {{ $contact->interlocuteurs->isNotEmpty() ? 'border-t border-sep' : '' }}">
+                        <span class="text-[15px] font-semibold">Ajouter un interlocuteur</span>
+                        <span class="text-lg text-taupe-clair" aria-hidden="true">+</span>
+                    </a>
+                </div>
+            </section>
+
+            {{-- Historique : cinq dernières lignes + lien vers le reste --}}
+            <section class="mb-2.5">
+                <p class="mb-2.5 mt-5 text-[13px] font-semibold uppercase tracking-wide text-taupe">Historique</p>
+                <div class="rounded-lg border border-bord bg-white px-4 py-4">
+                    @if ($interactions->isEmpty())
+                        <p class="text-[15px] text-taupe">Aucune interaction pour l'instant.</p>
+                    @else
+                        <div class="border-l-2 border-sep pl-4">
+                            @include('contacts._timeline', ['interactions' => $interactions])
+                        </div>
+                        @if ($totalInteractions > $interactions->count())
+                            <a href="{{ route('contacts.historique', $contact) }}"
+                               class="mt-3.5 flex min-h-tactile items-center justify-center border-t border-sep text-[15px] font-semibold text-navy">
+                                Voir tout l'historique ({{ $totalInteractions }})
+                            </a>
+                        @endif
+                    @endif
+                </div>
+            </section>
+
+            {{-- Action principale : inopérante jusqu'à la Phase 4, mais visible (§9). --}}
+            <div class="mt-6 mb-2">
+                <button type="button" disabled aria-disabled="true"
+                        class="flex h-14 w-full items-center justify-center rounded-md bg-creme-fonce px-4 text-[17px] font-semibold text-taupe-clair"
+                        title="Disponible en Phase 4">
+                    Ajouter un compte-rendu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- Confirmation de suppression : nomme la pharmacie et ce qui disparaît (§3.7). --}}
+    <div x-show="confirmer" x-cloak x-on:click.self="confirmer = false"
+         class="fixed inset-0 z-40 flex items-center bg-navy/45 p-6">
+        <div class="w-full rounded-lg bg-creme p-6">
+            <h3 class="mb-2.5 font-title text-[22px] font-bold">Supprimer {{ $contact->nom }} ?</h3>
+            <p class="mb-5 text-[15px] leading-relaxed text-taupe">
+                {{ $nbHistorique }} {{ \Illuminate\Support\Str::plural('ligne', $nbHistorique) }} d'historique,
+                {{ $nbInterlocuteurs }} {{ \Illuminate\Support\Str::plural('interlocuteur', $nbInterlocuteurs) }}
+                et {{ $nbRelances }} {{ \Illuminate\Support\Str::plural('relance', $nbRelances) }}
+                seront masqués en même temps.
+            </p>
+            <form method="POST" action="{{ route('contacts.destroy', $contact) }}" class="mb-2.5">
+                @csrf
+                @method('DELETE')
+                <button type="submit"
+                        class="flex h-14 w-full items-center justify-center rounded-md border border-rouge bg-white px-4 text-base font-semibold text-rouge">
+                    Supprimer
+                </button>
+            </form>
+            <x-bouton variante="secondaire" type="button" x-on:click="confirmer = false">Annuler</x-bouton>
+        </div>
+    </div>
+</div>
+@endsection

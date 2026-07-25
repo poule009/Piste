@@ -4,10 +4,15 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\InscriptionEntrepriseController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Http\Controllers\ContactController;
+use App\Http\Controllers\ContactHistoriqueController;
+use App\Http\Controllers\ContactPositionController;
 use App\Http\Controllers\EquipeController;
+use App\Http\Controllers\InterlocuteurController;
 use App\Http\Controllers\MaJourneeController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\ProfilMotDePasseController;
+use App\Http\Controllers\VerificationDoublonController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -46,6 +51,39 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/profil/mot-de-passe', [ProfilMotDePasseController::class, 'edit'])->name('profil.mot-de-passe');
     Route::put('/profil/mot-de-passe', [ProfilMotDePasseController::class, 'update'])->name('profil.mot-de-passe.update');
+
+    /*
+    |----------------------------------------------------------------------
+    | Contacts (pharmacies) — Phase 3
+    |
+    | Paramètres résolus à la main dans les contrôleurs (Contact::visiblePar),
+    | jamais par binding implicite : l'isolation par agent n'est pas automatique
+    | (§3.1). whereNumber verrouille les identifiants numériques — « nouveau » ne
+    | peut donc pas être capté par la route {contact}.
+    |----------------------------------------------------------------------
+    */
+    Route::get('/contacts', [ContactController::class, 'index'])->name('contacts.index');
+    Route::get('/contacts/nouveau', [ContactController::class, 'create'])->name('contacts.create');
+    Route::post('/contacts', [ContactController::class, 'store'])->name('contacts.store');
+
+    Route::get('/contacts/{contact}', [ContactController::class, 'show'])->whereNumber('contact')->name('contacts.show');
+    Route::get('/contacts/{contact}/historique', [ContactHistoriqueController::class, 'index'])->whereNumber('contact')->name('contacts.historique');
+    Route::get('/contacts/{contact}/modifier', [ContactController::class, 'edit'])->whereNumber('contact')->name('contacts.edit');
+    Route::patch('/contacts/{contact}', [ContactController::class, 'update'])->whereNumber('contact')->name('contacts.update');
+    Route::delete('/contacts/{contact}', [ContactController::class, 'destroy'])->whereNumber('contact')->name('contacts.destroy');
+    Route::post('/contacts/{contact}/restaurer', [ContactController::class, 'restore'])->whereNumber('contact')->name('contacts.restore');
+    Route::patch('/contacts/{contact}/position', [ContactPositionController::class, 'update'])->whereNumber('contact')->name('contacts.position');
+
+    Route::get('/contacts/{contact}/interlocuteurs/nouveau', [InterlocuteurController::class, 'create'])->whereNumber('contact')->name('interlocuteurs.create');
+    Route::post('/contacts/{contact}/interlocuteurs', [InterlocuteurController::class, 'store'])->whereNumber('contact')->name('interlocuteurs.store');
+    Route::get('/interlocuteurs/{interlocuteur}/modifier', [InterlocuteurController::class, 'edit'])->whereNumber('interlocuteur')->name('interlocuteurs.edit');
+    Route::patch('/interlocuteurs/{interlocuteur}', [InterlocuteurController::class, 'update'])->whereNumber('interlocuteur')->name('interlocuteurs.update');
+    Route::delete('/interlocuteurs/{interlocuteur}', [InterlocuteurController::class, 'destroy'])->whereNumber('interlocuteur')->name('interlocuteurs.destroy');
+
+    // Vérification de doublon à la sortie d'un champ, limitée en fréquence (§5).
+    Route::post('/verification/doublon', VerificationDoublonController::class)
+        ->middleware('throttle:30,1')
+        ->name('verification.doublon');
 
     /*
     |----------------------------------------------------------------------

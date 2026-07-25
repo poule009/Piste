@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\AppartientAEntreprise;
 use App\Models\Concerns\ReprendEntrepriseDuContact;
+use App\Services\NormalisationTelephone;
 use Database\Factories\InterlocuteurFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -38,6 +39,24 @@ class Interlocuteur extends Model
         'telephone',
         'email',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Interlocuteur $interlocuteur): void {
+            // Téléphone normalisé recalculé à l'écriture (§3.3), comme sur
+            // Contact. Hors $fillable : dérivé, jamais fourni par la requête.
+            if ($interlocuteur->isDirty('telephone')) {
+                $interlocuteur->telephone_normalise = app(NormalisationTelephone::class)
+                    ->normaliser($interlocuteur->telephone);
+            }
+
+            // Email stocké et comparé en minuscules (§3.3) : le doublon d'email
+            // (avertissement seul) doit se reconnaître quelle que soit la casse.
+            if ($interlocuteur->isDirty('email') && filled($interlocuteur->email)) {
+                $interlocuteur->email = mb_strtolower(trim($interlocuteur->email));
+            }
+        });
+    }
 
     public function contact(): BelongsTo
     {

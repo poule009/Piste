@@ -4,7 +4,9 @@ namespace App\Models;
 
 use App\Enums\StatutContact;
 use App\Models\Concerns\AppartientAEntreprise;
+use App\Services\NormalisationTelephone;
 use Database\Factories\ContactFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -76,6 +78,18 @@ class Contact extends Model
 
     protected static function booted(): void
     {
+        // Téléphone normalisé recalculé à CHAQUE écriture depuis le numéro saisi
+        // (§3.3), via l'unique service de normalisation. `telephone` reste tel
+        // quel pour l'affichage ; `telephone_normalise` ne sert qu'à la
+        // comparaison (détection de doublon). Hors $fillable : dérivé, jamais
+        // fourni par la requête.
+        static::saving(function (Contact $contact): void {
+            if ($contact->isDirty('telephone')) {
+                $contact->telephone_normalise = app(NormalisationTelephone::class)
+                    ->normaliser($contact->telephone);
+            }
+        });
+
         // entreprise_id repris du propriétaire (§3.7). Prime sur le remplissage
         // par défaut d'AppartientAEntreprise.
         static::creating(function (Contact $contact): void {
@@ -169,5 +183,104 @@ class Contact extends Model
     public function aDesCoordonnees(): bool
     {
         return $this->latitude !== null && $this->longitude !== null;
+    }
+
+    /**
+     * =================================================================
+     *  LE FILTRE PAR AGENT — EXPLICITE, JAMAIS AUTOMATIQUE (brief §3.1)
+     * =================================================================
+     *
+     * entreprise_id est filtré par le global scope. Le PROPRIÉTAIRE ne l'est
+     * pas : il dépend du rôle. Cette portée porte cette règle et DOIT être
+     * appelée dans CHAQUE requête de liste, de recherche et de lecture unitaire.
+     * L'oublier n'échoue pas — ça expose les contacts d'un collègue.
+     *
+     *  - Agent : ne voit que les contacts dont il est propriétaire.
+     *  - Responsable : voit tous les contacts de son entreprise (le global scope
+     *    suffit alors, on n'ajoute aucune contrainte).
+     *
+     * La SEULE requête qui échappe volontairement à cette règle est la détection
+     * de doublon — voir [[App\Services\RechercheDoublon]].
+     */
+    public function scopeVisiblePar(Builder $query, User $utilisateur): Builder
+    {
+        if ($utilisateur->estResponsable()) {
+            return $query;
+        }
+
+        return $query->where($this->qualifyColumn('utilisateur_id'), $utilisateur->id);
+    }
+
+    /**
+     * Aperçu de la relance ouverte la plus urgente, pour le badge (§9).
+     *
+     * Nécessite la relation tacheOuverteUrgente CHARGÉE (eager loading), donc
+     * aucune requête N+1. Retourne null s'il n'y a pas de relance ouverte, OU si
+     * elle est à VENIR : seules une relance EN RETARD ou DUE AUJOURD'HUI
+     * produisent un badge (une relance future retombe sur le statut).
+     *
+     * @return array{etat: 'retard'|'jour', jours: int}|null
+     */
+    public function apercuRelance(): ?array
+    {
+        $tache = $this->tacheOuverteUrgente;
+
+        if ($tache === null) {
+            return null;
+        }
+
+        $aujourdhui = Carbon::today();
+
+        if ($tache->echeance->lessThan($aujourdhui)) {
+            return [
+                'etat' => 'retard',
+                'jours' => (int) abs($tache->echeance->diffInDays($aujourdhui)),
+            ];
+        }
+
+        if ($tache->echeance->isSameDay($aujourdhui)) {
+            return ['etat' => 'jour', 'jours' => 0];
+        }
+
+        return null;
+    }
+
+    /**
+     * LE badge unique d'une carte de contact, selon la règle de priorité (§9) :
+     * relance en retard, puis relance du jour, puis statut. La barre colorée de
+     * gauche suit la même priorité.
+     *
+     * Centralisé ici (et pas dans la vue) pour que « un seul badge par carte »
+     * soit garanti par un seul point testable.
+     *
+     * @return array{texte: string, style: 'plein'|'contour', ton: string, barre: string}
+     */
+    public function badge(): array
+    {
+        $relance = $this->apercuRelance();
+
+        if ($relance !== null) {
+            return $relance['etat'] === 'retard'
+                ? ['texte' => $relance['jours'].'j', 'style' => 'plein', 'ton' => 'rouge', 'barre' => 'rouge']
+                : ['texte' => "Aujourd'hui", 'style' => 'plein', 'ton' => 'amber', 'barre' => 'amber'];
+        }
+
+        return $this->badgeStatut();
+    }
+
+    /**
+     * Le badge du STATUT seul (contour), utilisé tel quel quand aucune relance
+     * ne prime, et affiché en plus de la relance sur la fiche (§9).
+     *
+     * @return array{texte: string, style: 'contour', ton: string, barre: string}
+     */
+    public function badgeStatut(): array
+    {
+        return match ($this->statut) {
+            StatutContact::Signe => ['texte' => 'Signé', 'style' => 'contour', 'ton' => 'vert', 'barre' => 'vert'],
+            StatutContact::Interesse => ['texte' => 'Intéressé', 'style' => 'contour', 'ton' => 'amber', 'barre' => 'neutre'],
+            StatutContact::PasInteresse => ['texte' => 'Pas intéressé', 'style' => 'contour', 'ton' => 'mort', 'barre' => 'neutre'],
+            default => ['texte' => $this->statut->libelle(), 'style' => 'contour', 'ton' => 'neutre', 'barre' => 'neutre'],
+        };
     }
 }
