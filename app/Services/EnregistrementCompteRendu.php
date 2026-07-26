@@ -6,6 +6,7 @@ use App\Enums\DureeEssai;
 use App\Enums\StatutContact;
 use App\Models\Contact;
 use App\Models\Interaction;
+use App\Models\Tache;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,9 @@ use Illuminate\Validation\ValidationException;
  *   - l'interaction (la ligne d'historique), avec son auteur d'origine ;
  *   - la mise à jour du statut du contact, si le statut a bougé (§3.8) ;
  *   - la tâche « Fin d'essai » quand le statut passe à `en_essai` (§3.3) ;
- *   - la relance « quand je repasse », si une date a été saisie (§6).
+ *   - la relance « quand je repasse », si une date a été saisie (§6) ;
+ *   - la CLÔTURE de la relance d'origine, quand le compte-rendu a été ouvert
+ *     depuis « Fait, avec un mot » (Phase 5 §3.4).
  *
  * Appelé par les DEUX points d'entrée (création enchaînée d'une pharmacie et
  * compte-rendu depuis une fiche existante), pour qu'il n'existe qu'un seul
@@ -33,10 +36,16 @@ class EnregistrementCompteRendu
 {
     /**
      * @param  array<string, mixed>  $donnees  Données déjà validées d'un compte-rendu.
+     * @param  Tache|null  $relance  Relance à clore, déjà résolue et autorisée par
+     *                               l'appelant. La clôture a lieu DANS la même
+     *                               transaction que l'interaction : tant que le
+     *                               compte-rendu n'est pas enregistré, la relance
+     *                               reste ouverte et réapparaît dans Ma journée
+     *                               (Phase 5 §3.4, §7).
      */
-    public function enregistrer(Contact $contact, User $auteur, array $donnees): Interaction
+    public function enregistrer(Contact $contact, User $auteur, array $donnees, ?Tache $relance = null): Interaction
     {
-        return DB::transaction(function () use ($contact, $auteur, $donnees): Interaction {
+        return DB::transaction(function () use ($contact, $auteur, $donnees, $relance): Interaction {
             $interlocuteurId = $this->resoudreInterlocuteur($contact, $donnees);
 
             $statut = StatutContact::from($donnees['statut']);
@@ -67,6 +76,10 @@ class EnregistrementCompteRendu
             if (filled($donnees['relance_date'] ?? null)) {
                 $this->creerRelance($contact, $interaction, $donnees);
             }
+
+            // « Fait, avec un mot » : la relance d'origine est close ICI, et pas
+            // avant. Idempotent — une relance déjà close n'est pas re-close.
+            $relance?->marquerFaite();
 
             return $interaction;
         });

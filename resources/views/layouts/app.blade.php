@@ -19,6 +19,9 @@
     <div class="mx-auto flex min-h-screen w-full max-w-md flex-col">
         <x-app-header>
             <x-slot:title>@yield('title', 'Piste')</x-slot:title>
+            @hasSection('header-sous')
+                <x-slot:sous>@yield('header-sous')</x-slot:sous>
+            @endif
             @hasSection('header-action')
                 <x-slot:action>@yield('header-action')</x-slot:action>
             @endif

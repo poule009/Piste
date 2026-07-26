@@ -53,6 +53,13 @@
         <form method="POST" action="{{ $action }}">
             @csrf
 
+            {{-- Ouvert depuis « Fait, avec un mot » (Phase 5 §3.4) : la relance
+                 voyage avec le formulaire et n'est close qu'à l'enregistrement.
+                 Abandonner cet écran la laisse ouverte. --}}
+            @if ($relance)
+                <input type="hidden" name="relance" value="{{ $relance->id }}">
+            @endif
+
             <x-compte-rendu-corps :mixte="$mixte"
                                   :statuts="$statuts"
                                   :durees="$durees"

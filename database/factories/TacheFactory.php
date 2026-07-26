@@ -25,6 +25,9 @@ class TacheFactory extends Factory
                 'Relancer sur le devis', 'Confirmer la commande',
             ]),
             'echeance' => today()->addDays(fake()->numberBetween(1, 14)),
+            // Sans heure par défaut : un rappel à la journée est le cas normal,
+            // le rendez-vous est l'exception (Phase 5 §3.2).
+            'heure' => null,
             'fait_le' => null,
         ];
     }
@@ -73,6 +76,28 @@ class TacheFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'echeance' => today()->addWeek(),
             'fait_le' => null,
+        ]);
+    }
+
+    /**
+     * Rendez-vous : une échéance AVEC heure (§3.2). Sans argument, un rendez-vous
+     * du jour.
+     */
+    public function rendezVous(string $heure = '11:00'): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'echeance' => $attributes['echeance'] ?? today(),
+            'heure' => $heure,
+        ]);
+    }
+
+    /**
+     * Déjà reportée N fois → la carte affiche le compteur (§3.3).
+     */
+    public function reportee(int $fois = 3): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'reports' => $fois,
         ]);
     }
 

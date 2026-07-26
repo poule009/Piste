@@ -102,6 +102,9 @@ class InteractionController extends Controller
             'interlocuteurs' => $interlocuteurs,
             'interlocuteurDefautId' => $interlocuteurs->first()?->id,
             'correctionDe' => $interaction,
+            // Une correction ne clôt jamais de relance : ce chemin ne vient pas
+            // de « Fait, avec un mot » (Phase 5 §3.4).
+            'relance' => null,
         ]);
     }
 

@@ -14,6 +14,8 @@ use App\Http\Controllers\InterlocuteurController;
 use App\Http\Controllers\MaJourneeController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\ProfilMotDePasseController;
+use App\Http\Controllers\RelanceDirecteController;
+use App\Http\Controllers\TacheController;
 use App\Http\Controllers\VerificationDoublonController;
 use Illuminate\Support\Facades\Route;
 
@@ -99,6 +101,27 @@ Route::middleware('auth')->group(function () {
     Route::patch('/interactions/{interaction}', [InteractionController::class, 'update'])->whereNumber('interaction')->name('interactions.update');
     Route::get('/interactions/{interaction}/correction', [InteractionController::class, 'correction'])->whereNumber('interaction')->name('interactions.correction');
     Route::post('/interactions/{interaction}/correction', [InteractionController::class, 'correctionStore'])->whereNumber('interaction')->name('interactions.correction.store');
+
+    /*
+    |----------------------------------------------------------------------
+    | Relances — Phase 5
+    |
+    | Les deux gestes de Ma journée (faite, reportée) et la relance directe
+    | depuis une fiche. Comme partout, paramètres numériques verrouillés et
+    | résolus à la main dans les contrôleurs : l'isolation par utilisateur
+    | assigné (Tache::visiblePar) n'est pas automatique, et une relance hors
+    | périmètre doit donner un 404.
+    |
+    | Pas de route pour « Fait, avec un mot » : ce choix est un simple lien vers
+    | le compte-rendu ci-dessus, avec ?relance= — c'est son enregistrement qui
+    | clôt la relance.
+    |----------------------------------------------------------------------
+    */
+    Route::post('/taches/{tache}/faite', [TacheController::class, 'faite'])->whereNumber('tache')->name('taches.faite');
+    Route::post('/taches/{tache}/reporter', [TacheController::class, 'reporter'])->whereNumber('tache')->name('taches.reporter');
+
+    Route::get('/contacts/{contact}/relances/nouvelle', [RelanceDirecteController::class, 'create'])->whereNumber('contact')->name('relances.create');
+    Route::post('/contacts/{contact}/relances', [RelanceDirecteController::class, 'store'])->whereNumber('contact')->name('relances.store');
 
     // Vérification de doublon à la sortie d'un champ, limitée en fréquence (§5).
     Route::post('/verification/doublon', VerificationDoublonController::class)

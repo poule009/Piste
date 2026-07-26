@@ -167,13 +167,23 @@ class Contact extends Model
     /**
      * Tâche ouverte la plus urgente (échéance la plus proche parmi les tâches
      * non faites). Chargeable en eager loading, sans N+1.
+     *
+     * L'agrégat porte sur la DATE seule. L'heure (Phase 5, §3.2) départage
+     * ENSUITE, en ordonnant la relation : à échéance égale, un rendez-vous de 9h
+     * passe avant un de 15h, et les rappels sans heure viennent en dernier. Elle
+     * ne peut PAS entrer dans l'agrégat : `min(heure)` vaut NULL dès que toutes
+     * les relances du jour sont des rappels, et la jointure ne ramènerait alors
+     * plus aucune ligne — le badge disparaîtrait dans le cas le plus courant.
      */
     public function tacheOuverteUrgente(): HasOne
     {
-        return $this->hasOne(Tache::class)->ofMany(
-            ['echeance' => 'min'],
-            fn ($query) => $query->whereNull('fait_le'),
-        );
+        return $this->hasOne(Tache::class)
+            ->ofMany(
+                ['echeance' => 'min'],
+                fn ($query) => $query->whereNull('fait_le'),
+            )
+            ->orderByRaw('heure is null, heure')
+            ->orderBy('id');
     }
 
     /**

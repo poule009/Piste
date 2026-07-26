@@ -48,6 +48,10 @@
             <div class="px-4 pt-4">
                 <x-alerte variante="succes">Compte-rendu enregistré.</x-alerte>
             </div>
+        @elseif (session('status') === 'relance-programmee')
+            <div class="px-4 pt-4">
+                <x-alerte variante="succes">Relance programmée. Elle vous attendra dans Ma journée.</x-alerte>
+            </div>
         @elseif (session('status') === 'correction-ajoutee')
             <div class="px-4 pt-4">
                 <x-alerte variante="succes">Correction ajoutée en tête de l'historique.</x-alerte>
@@ -162,9 +166,12 @@
                 </div>
             </section>
 
-            {{-- Action principale : le geste central du produit (§3.1). --}}
-            <div class="mt-6 mb-2">
+            {{-- Action principale : le geste central du produit (§3.1). Puis, en
+                 second, la relance directe — « je veux juste un rappel », sans
+                 échange à noter (Phase 5 §3.6). --}}
+            <div class="mt-6 mb-2 flex flex-col gap-2.5">
                 <x-bouton :href="route('comptes-rendus.create', $contact)">Ajouter un compte-rendu</x-bouton>
+                <x-bouton variante="secondaire" :href="route('relances.create', $contact)">Programmer une relance</x-bouton>
             </div>
         </div>
     </div>
