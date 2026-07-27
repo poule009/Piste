@@ -22,6 +22,47 @@ function compteReel(string $email = 'moi@exemple.sn'): User
     return User::factory()->for(Entreprise::factory())->create(['email' => $email]);
 }
 
+it('ne dépend d\'aucun code absent de la production', function () {
+    // On inspecte le CODE, pas les commentaires : le fichier explique justement
+    // ce piège en toutes lettres, et une lecture brute se ferait piéger par sa
+    // propre documentation.
+    $code = collect(token_get_all(file_get_contents(app_path('Console/Commands/RemplirDemo.php'))))
+        ->reject(fn ($jeton) => is_array($jeton)
+            && in_array($jeton[0], [T_COMMENT, T_DOC_COMMENT, T_INLINE_HTML], true))
+        ->map(fn ($jeton) => is_array($jeton) ? $jeton[1] : $jeton)
+        ->implode('');
+
+    // fakerphp/faker est en require-dev : `composer install --no-dev` ne
+    // l'installe pas sur le serveur. Toute factory appelle fake(), donc une
+    // commande destinée à la production ne peut RIEN leur emprunter — sans quoi
+    // elle tombe sur « Call to undefined function fake() », et seulement là-bas.
+    expect($code)
+        ->not->toContain('::factory(')
+        ->not->toContain('Database\\Factories')
+        ->not->toContain('fake(');
+});
+
+it('ne charge aucune factory pendant son exécution', function () {
+    // Le contrôle statique ci-dessus lit le fichier ; celui-ci observe le
+    // CHEMIN D'EXÉCUTION réel, et attraperait une factory atteinte
+    // indirectement — par un modèle, un observateur ou un service.
+    $moi = compteReel();
+
+    $avant = array_flip(get_declared_classes());
+
+    artisan('piste:remplir-demo', ['email' => $moi->email])->assertSuccessful();
+
+    $chargeesPendant = array_diff_key(array_flip(get_declared_classes()), $avant);
+
+    $factories = array_filter(
+        array_keys($chargeesPendant),
+        fn (string $classe) => str_starts_with($classe, 'Database\\Factories\\')
+            || str_starts_with($classe, 'Faker\\'),
+    );
+
+    expect($factories)->toBe([]);
+});
+
 it('ne crée jamais de compte : une adresse inconnue est refusée', function () {
     $avant = User::count();
 

@@ -11,6 +11,7 @@ use App\Models\Tache;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -32,11 +33,22 @@ use Illuminate\Support\Facades\DB;
  *   - sait faire marche arrière (--purge), parce que ces données atterrissent
  *     dans un vrai compte et devront en repartir.
  *
+ * ======================================================================
+ *  AUCUNE FACTORY ICI — ET C'EST VOLONTAIRE
+ * ======================================================================
+ *
+ * Les factories reposent sur `fake()`, fourni par fakerphp/faker, qui est en
+ * require-dev : absent en production, où Composer installe sans les dépendances
+ * de développement. Une commande destinée à tourner sur le serveur ne peut donc
+ * RIEN emprunter à database/factories — elle tomberait sur « Call to undefined
+ * function fake() ». Tout est écrit ici en dur, ce qui a d'ailleurs un mérite
+ * propre : le jeu de démonstration est identique d'une exécution à l'autre.
+ *
  * Les pharmacies portent des noms fixes, listés dans PHARMACIES : c'est ce qui
- * permet à --purge de retrouver exactement ce que --fill a posé, sans colonne
- * supplémentaire en base. Une pharmacie réelle qui porterait par hasard l'un de
- * ces noms serait emportée par la purge — d'où des noms peu banals, et l'aperçu
- * affiché avant toute suppression.
+ * permet à --purge de retrouver exactement ce que le remplissage a posé, sans
+ * colonne supplémentaire en base. Une pharmacie réelle qui porterait par hasard
+ * l'un de ces noms serait emportée par la purge — d'où des noms peu banals, et
+ * l'aperçu affiché avant toute suppression.
  */
 class RemplirDemo extends Command
 {
@@ -50,24 +62,60 @@ class RemplirDemo extends Command
     protected $description = 'Remplit un compte existant de pharmacies fictives (ou les retire avec --purge)';
 
     /**
-     * Les pharmacies posées par cette commande. Sert AUSSI de liste de purge :
-     * un seul endroit à tenir à jour.
+     * Les douze pharmacies posées par cette commande, avec leurs coordonnées.
+     * Sert AUSSI de liste de purge : un seul endroit à tenir à jour.
      *
-     * @var array<string, string> nom => zone
+     * @var array<string, array{zone: string, adresse: string, telephone: string, latitude: float|null, longitude: float|null}>
      */
     private const PHARMACIES = [
-        'Pharmacie Sahel' => 'Mermoz',
-        'Pharmacie du Point E' => 'Point E',
-        'Pharmacie des Almadies' => 'Almadies',
-        'Pharmacie Fann Hock' => 'Fann',
-        'Pharmacie de Ouakam' => 'Ouakam',
-        'Pharmacie Liberté 6' => 'Liberté 6',
-        'Pharmacie du Plateau' => 'Plateau',
-        'Pharmacie Yoff Virage' => 'Yoff',
-        'Pharmacie Sacré-Cœur 3' => 'Sacré-Cœur',
-        'Pharmacie Cité Keur Gorgui' => 'Mermoz',
-        'Pharmacie Grand Yoff' => 'Grand Yoff',
-        'Pharmacie de Ngor' => 'Ngor',
+        'Pharmacie Sahel' => [
+            'zone' => 'Mermoz', 'adresse' => 'Route de Ouakam, face au terrain, Mermoz',
+            'telephone' => '33 825 44 12', 'latitude' => 14.716500, 'longitude' => -17.472300,
+        ],
+        'Pharmacie du Point E' => [
+            'zone' => 'Point E', 'adresse' => 'Avenue Cheikh Anta Diop, Point E',
+            'telephone' => '33 824 17 03', 'latitude' => 14.693200, 'longitude' => -17.462100,
+        ],
+        'Pharmacie des Almadies' => [
+            'zone' => 'Almadies', 'adresse' => 'Route des Almadies, près du rond-point',
+            'telephone' => '33 820 55 41', 'latitude' => 14.744800, 'longitude' => -17.516900,
+        ],
+        'Pharmacie Fann Hock' => [
+            'zone' => 'Fann', 'adresse' => 'Rue de Fann Hock, Dakar',
+            'telephone' => '33 821 62 30', 'latitude' => 14.671900, 'longitude' => -17.451200,
+        ],
+        'Pharmacie de Ouakam' => [
+            'zone' => 'Ouakam', 'adresse' => 'Cité Avion, près du marché, Ouakam',
+            'telephone' => '33 860 12 88', 'latitude' => null, 'longitude' => null,
+        ],
+        'Pharmacie Liberté 6' => [
+            'zone' => 'Liberté 6', 'adresse' => 'Liberté 6 extension, en face de l\'école',
+            'telephone' => '33 827 90 14', 'latitude' => 14.723400, 'longitude' => -17.451800,
+        ],
+        'Pharmacie du Plateau' => [
+            'zone' => 'Plateau', 'adresse' => 'Rue Carnot, Plateau',
+            'telephone' => '33 822 31 07', 'latitude' => 14.667100, 'longitude' => -17.430500,
+        ],
+        'Pharmacie Yoff Virage' => [
+            'zone' => 'Yoff', 'adresse' => 'Route du Virage, Yoff',
+            'telephone' => '33 868 24 55', 'latitude' => 14.752300, 'longitude' => -17.478600,
+        ],
+        'Pharmacie Sacré-Cœur 3' => [
+            'zone' => 'Sacré-Cœur', 'adresse' => 'Sacré-Cœur 3, VDN',
+            'telephone' => '33 825 77 60', 'latitude' => 14.712800, 'longitude' => -17.462900,
+        ],
+        'Pharmacie Cité Keur Gorgui' => [
+            'zone' => 'Mermoz', 'adresse' => 'Cité Keur Gorgui, près de la mosquée',
+            'telephone' => '33 869 41 22', 'latitude' => 14.709600, 'longitude' => -17.469400,
+        ],
+        'Pharmacie Grand Yoff' => [
+            'zone' => 'Grand Yoff', 'adresse' => 'Avenue Cheikh Ahmadou Bamba, Grand Yoff',
+            'telephone' => '33 827 05 39', 'latitude' => 14.738200, 'longitude' => -17.451100,
+        ],
+        'Pharmacie de Ngor' => [
+            'zone' => 'Ngor', 'adresse' => 'Village de Ngor, près de la plage',
+            'telephone' => '33 820 08 76', 'latitude' => 14.751000, 'longitude' => -17.512400,
+        ],
     ];
 
     public function handle(): int
@@ -82,6 +130,8 @@ class RemplirDemo extends Command
         }
 
         // Demande confirmation en production (ConfirmableTrait), sauf --force.
+        // Un lanceur de commandes sans terminal interactif (Laravel Cloud, Forge)
+        // ne peut pas répondre : --force y est donc indispensable.
         if (! $this->confirmToProceed()) {
             return self::FAILURE;
         }
@@ -157,76 +207,48 @@ class RemplirDemo extends Command
 
         // En retard, déjà reportée trois fois → la carte affiche « reportée 3× ».
         $sahel = $this->pharmacie($utilisateur, 'Pharmacie Sahel', StatutContact::Interesse);
-        $titulaire = Interlocuteur::factory()->for($sahel, 'contact')->create([
-            'nom' => 'Dr Aïssatou Ndour', 'poste' => 'Titulaire', 'telephone' => '77 512 33 21',
-        ]);
+        $titulaire = $this->interlocuteur($sahel, 'Dr Aïssatou Ndour', 'Titulaire', '77 512 33 21');
         $echange = $this->visite($sahel, $utilisateur, 'Devis remis, elle compare avec son fournisseur actuel.', 12, $titulaire);
-        Tache::factory()->for($sahel, 'contact')->enRetard()->reportee(3)->create([
-            'utilisateur_id' => $utilisateur->id,
-            'interaction_id' => $echange->id,
-            'libelle' => 'Rappeler pour le devis',
-        ]);
+        $this->relance($sahel, $utilisateur, 'Rappeler pour le devis', today()->subDays(3), reports: 3, interaction: $echange);
 
-        // Second retard, plus récent.
+        // Second retard, plus récent : la fin d'essai est une relance ordinaire.
         $fannHock = $this->pharmacie($utilisateur, 'Pharmacie Fann Hock', StatutContact::EnEssai);
         $essai = $this->visite($fannHock, $utilisateur, 'Plateforme installée, essai lancé.', 25, null, StatutContact::EnEssai);
-        Tache::factory()->for($fannHock, 'contact')->create([
-            'utilisateur_id' => $utilisateur->id,
-            'interaction_id' => $essai->id,
-            'libelle' => 'Fin d\'essai — faire le point',
-            'echeance' => today()->subDay(),
-        ]);
+        $this->relance($fannHock, $utilisateur, 'Fin d\'essai — faire le point', today()->subDay(), interaction: $essai);
 
         // Rendez-vous du jour, classés par heure.
         $pointE = $this->pharmacie($utilisateur, 'Pharmacie du Point E', StatutContact::Interesse);
+        $this->interlocuteur($pointE, 'Moussa Sarr', 'Pharmacien adjoint', '77 640 18 52');
         $this->visite($pointE, $utilisateur, 'Très intéressée, veut voir le produit tourner.', 6);
-        Tache::factory()->for($pointE, 'contact')->aujourdhui()->rendezVous('11:00')->create([
-            'utilisateur_id' => $utilisateur->id,
-            'libelle' => 'Démo sur place',
-        ]);
+        $this->relance($pointE, $utilisateur, 'Démo sur place', today(), heure: '11:00');
 
         $almadies = $this->pharmacie($utilisateur, 'Pharmacie des Almadies', StatutContact::EnEssai);
-        Tache::factory()->for($almadies, 'contact')->aujourdhui()->rendezVous('15:30')->create([
-            'utilisateur_id' => $utilisateur->id,
-            'libelle' => 'Signature du contrat',
-        ]);
+        $this->relance($almadies, $utilisateur, 'Signature du contrat', today(), heure: '15:30');
 
         // Rendez-vous dont l'heure est DÉJÀ PASSÉE : il reste un rendez-vous du
         // jour, il ne bascule pas en retard (Phase 5 §3.2).
         $ouakam = $this->pharmacie($utilisateur, 'Pharmacie de Ouakam', StatutContact::EnReflexion);
-        Tache::factory()->for($ouakam, 'contact')->aujourdhui()->rendezVous('07:30')->create([
-            'utilisateur_id' => $utilisateur->id,
-            'libelle' => 'Passer avant l\'ouverture',
-        ]);
+        $this->visite($ouakam, $utilisateur, 'Titulaire absente, repasser tôt le matin.', 9);
+        $this->relance($ouakam, $utilisateur, 'Passer avant l\'ouverture', today(), heure: '07:30');
 
         // Rappel du jour, sans heure.
         $plateau = $this->pharmacie($utilisateur, 'Pharmacie du Plateau', StatutContact::Interesse);
-        Tache::factory()->for($plateau, 'contact')->aujourdhui()->create([
-            'utilisateur_id' => $utilisateur->id,
-            'libelle' => 'Déposer la documentation',
-        ]);
+        $this->relance($plateau, $utilisateur, 'Déposer la documentation', today());
 
         // --- HORS MA JOURNÉE : ce qui ne doit PAS y apparaître ---------------
 
         // Relance à venir : invisible sur Ma journée, visible sur la fiche.
         $keurGorgui = $this->pharmacie($utilisateur, 'Pharmacie Cité Keur Gorgui', StatutContact::Interesse);
-        Tache::factory()->for($keurGorgui, 'contact')->aVenir()->create([
-            'utilisateur_id' => $utilisateur->id,
-            'libelle' => 'Repasser avec les échantillons',
-        ]);
+        $this->relance($keurGorgui, $utilisateur, 'Repasser avec les échantillons', today()->addWeek());
 
         // Relance déjà faite : sortie des listes.
         $ngor = $this->pharmacie($utilisateur, 'Pharmacie de Ngor', StatutContact::Signe);
         $this->visite($ngor, $utilisateur, 'Contrat signé sur place.', 20, null, StatutContact::Signe);
-        Tache::factory()->for($ngor, 'contact')->faite()->create([
-            'utilisateur_id' => $utilisateur->id,
-            'libelle' => 'Faire signer le contrat',
-            'echeance' => today()->subWeeks(3),
-        ]);
+        $this->relance($ngor, $utilisateur, 'Faire signer le contrat', today()->subWeeks(3), faite: true);
 
         // --- DE QUOI REMPLIR LA LISTE DES CONTACTS --------------------------
 
-        // Jamais travaillée : statut « nouveau », aucun historique.
+        // Jamais travaillées : statut « nouveau », aucun historique.
         $this->pharmacie($utilisateur, 'Pharmacie Liberté 6', StatutContact::Nouveau);
         $this->pharmacie($utilisateur, 'Pharmacie Grand Yoff', StatutContact::Nouveau);
 
@@ -237,12 +259,35 @@ class RemplirDemo extends Command
         $this->visite($sacreCoeur, $utilisateur, 'Déjà équipée chez un concurrent, pas de besoin.', 55, null, StatutContact::PasInteresse);
     }
 
+    /**
+     * entreprise_id est repris du propriétaire par le modèle ; utilisateur_id est
+     * affecté en code, jamais par assignation de masse.
+     */
     private function pharmacie(User $utilisateur, string $nom, StatutContact $statut): Contact
     {
-        return Contact::factory()->for($utilisateur, 'utilisateur')->create([
+        $fiche = self::PHARMACIES[$nom];
+
+        $contact = new Contact([
             'nom' => $nom,
-            'zone' => self::PHARMACIES[$nom],
             'statut' => $statut,
+            'zone' => $fiche['zone'],
+            'adresse' => $fiche['adresse'],
+            'telephone' => $fiche['telephone'],
+            'latitude' => $fiche['latitude'],
+            'longitude' => $fiche['longitude'],
+        ]);
+        $contact->utilisateur_id = $utilisateur->id;
+        $contact->save();
+
+        return $contact;
+    }
+
+    private function interlocuteur(Contact $contact, string $nom, string $poste, string $telephone): Interlocuteur
+    {
+        return $contact->interlocuteurs()->create([
+            'nom' => $nom,
+            'poste' => $poste,
+            'telephone' => $telephone,
         ]);
     }
 
@@ -261,19 +306,47 @@ class RemplirDemo extends Command
     ): Interaction {
         $quand = now()->subDays($ilYAJours);
 
-        $interaction = Interaction::factory()->for($contact, 'contact')
-            ->type(TypeInteraction::Visite)
-            ->create([
-                'utilisateur_id' => $utilisateur->id,
-                'interlocuteur_id' => $interlocuteur?->id,
-                'note' => $note,
-                'statut_resultant' => $statutResultant,
-                'date_evenement' => $quand,
-            ]);
+        $interaction = $contact->interactions()->make([
+            'interlocuteur_id' => $interlocuteur?->id,
+            'type' => TypeInteraction::Visite,
+            'note' => $note,
+            'statut_resultant' => $statutResultant,
+            'date_evenement' => $quand,
+        ]);
+        $interaction->utilisateur_id = $utilisateur->id;
+        $interaction->save();
 
         $interaction->forceFill(['created_at' => $quand])->saveQuietly();
 
         return $interaction;
+    }
+
+    /**
+     * `utilisateur_id` (à qui la relance incombe) et `reports` sont hors
+     * $fillable : affectés explicitement, comme partout ailleurs dans le code.
+     */
+    private function relance(
+        Contact $contact,
+        User $utilisateur,
+        string $libelle,
+        Carbon $echeance,
+        ?string $heure = null,
+        int $reports = 0,
+        bool $faite = false,
+        ?Interaction $interaction = null,
+    ): Tache {
+        $relance = $contact->taches()->make([
+            'interaction_id' => $interaction?->id,
+            'libelle' => $libelle,
+            'echeance' => $echeance,
+            'heure' => $heure,
+            'fait_le' => $faite ? $echeance->copy()->setTime(16, 0) : null,
+        ]);
+        $relance->utilisateur_id = $utilisateur->id;
+        $relance->reports = $reports;
+        $relance->save();
+
+        return $relance;
     }
 
     private function afficherLeResultat(User $utilisateur): void
@@ -287,8 +360,8 @@ class RemplirDemo extends Command
         $this->info('Compte rempli : '.$utilisateur->name.' ('.$utilisateur->email.')');
         $this->line('  · '.count(self::PHARMACIES).' pharmacies');
         $this->line('  · '.$relances->filter->estEnRetard()->count().' relance(s) en retard');
-        $this->line('  · '.$relances->filter->estRendezVous()->count().' rendez-vous du jour');
+        $this->line('  · '.$relances->reject->estEnRetard()->filter->estRendezVous()->count().' rendez-vous du jour');
         $this->newLine();
-        $this->line('Pour tout retirer : php artisan piste:remplir-demo '.$utilisateur->email.' --purge');
+        $this->line('Pour tout retirer : php artisan piste:remplir-demo '.$utilisateur->email.' --purge --force');
     }
 }
