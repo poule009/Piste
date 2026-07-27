@@ -138,8 +138,9 @@ class DemoSeeder extends Seeder
             'corps' => "Bonjour Dr Ndour,\n\nComme convenu, voici notre proposition.\n\nMalick Sow, BIMO-tech.",
         ]);
 
-        // Relance EN RETARD (§8), déclenchée par une interaction.
-        Tache::factory()->for($mermoz, 'contact')->enRetard()->create([
+        // Relance EN RETARD (§8), déclenchée par une interaction. Déjà reportée
+        // trois fois (Phase 5 §3.3) : la carte affiche « reportée 3× ».
+        Tache::factory()->for($mermoz, 'contact')->enRetard()->reportee(3)->create([
             'utilisateur_id' => $resp->id,
             'interaction_id' => $interEmail->id,
             'libelle' => 'Relancer sur la proposition',
@@ -242,10 +243,42 @@ class DemoSeeder extends Seeder
 
         // === Quelques pharmacies supplémentaires pour atteindre une quinzaine ===
         Contact::factory()->for($terrain, 'utilisateur')->create(['nom' => 'Pharmacie Fann Résidence', 'statut' => StatutContact::Nouveau, 'zone' => 'Fann']);
-        Contact::factory()->for($resp, 'utilisateur')->create(['nom' => 'Pharmacie du Plateau', 'statut' => StatutContact::EnReflexion, 'zone' => 'Plateau']);
+        $plateau = Contact::factory()->for($resp, 'utilisateur')->create(['nom' => 'Pharmacie du Plateau', 'statut' => StatutContact::EnReflexion, 'zone' => 'Plateau']);
         Contact::factory()->for($tel, 'utilisateur')->create(['nom' => 'Pharmacie de la Corniche', 'statut' => StatutContact::Nouveau, 'zone' => 'Fann']);
         Contact::factory()->for($terrain, 'utilisateur')->create(['nom' => 'Pharmacie Yoff', 'statut' => StatutContact::Interesse, 'zone' => 'Yoff']);
-        Contact::factory()->for($resp, 'utilisateur')->create(['nom' => 'Pharmacie Cité Keur Gorgui', 'statut' => StatutContact::Signe, 'zone' => 'Mermoz']);
+        $keurGorgui = Contact::factory()->for($resp, 'utilisateur')->create(['nom' => 'Pharmacie Cité Keur Gorgui', 'statut' => StatutContact::Signe, 'zone' => 'Mermoz']);
+
+        // === MA JOURNÉE DU RESPONSABLE (Phase 5) ===
+        // Sans ces lignes, aucun jeu de démonstration ne peuplerait le groupe
+        // « Rendez-vous » : jusqu'ici aucune relance ne portait d'heure. Malick
+        // ouvre donc une journée qui montre les TROIS groupes de l'écran.
+        //
+        // Rendez-vous = échéance du jour AVEC heure, classés par heure croissante.
+        Tache::factory()->for($plateau, 'contact')->aujourdhui()->rendezVous('11:00')->create([
+            'utilisateur_id' => $resp->id,
+            'libelle' => 'Démo sur place',
+        ]);
+        Tache::factory()->for($keurGorgui, 'contact')->aujourdhui()->rendezVous('15:30')->create([
+            'utilisateur_id' => $resp->id,
+            'libelle' => 'Signature du contrat',
+        ]);
+
+        // Rappel = échéance du jour SANS heure, rattaché à la journée.
+        $sahel = Contact::factory()->for($resp, 'utilisateur')->create([
+            'nom' => 'Pharmacie Sahel', 'statut' => StatutContact::Interesse, 'zone' => 'Mermoz',
+        ]);
+        Tache::factory()->for($sahel, 'contact')->aujourdhui()->create([
+            'utilisateur_id' => $resp->id,
+            'libelle' => 'Déposer la documentation',
+        ]);
+
+        // Rendez-vous du jour dont l'HEURE EST DÉJÀ PASSÉE : il reste dans les
+        // rendez-vous, il ne bascule pas en retard (§3.2). Cas limite invisible
+        // autrement, et le plus facile à casser par mégarde.
+        Tache::factory()->for($ouakam, 'contact')->aujourdhui()->rendezVous('07:30')->create([
+            'utilisateur_id' => $tel->id,
+            'libelle' => 'Passer avant l\'ouverture',
+        ]);
     }
 
     /**
