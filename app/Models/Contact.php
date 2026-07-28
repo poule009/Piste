@@ -240,26 +240,45 @@ class Contact extends Model
      * Lien de navigation vers la pharmacie — ou null sans coordonnées, auquel cas
      * le bouton « Y aller » n'existe pas du tout (Phase 7 §4.5, §7).
      *
-     * Schéma `geo:` et non une URL d'un fournisseur précis : c'est le système qui
-     * propose ses applications de navigation installées et laisse l'utilisateur
-     * choisir la sienne. Piste ne guide pas, ne calcule aucun itinéraire, et
-     * n'impose ni Google Maps, ni Waze, ni Plans.
+     * =================================================================
+     *  POURQUOI PAS LE SCHÉMA `geo:` — UNE ERREUR CORRIGÉE
+     * =================================================================
+     *
+     * Le §4.5 laisse le choix entre le schéma `geo:` et « une URL de carte
+     * reconnue par le système ». `geo:` semblait le plus élégant : sur Android,
+     * il déclenche le sélecteur d'applications et laisse le commercial ouvrir
+     * Google Maps, Waze ou Plans à sa guise.
+     *
+     * Sauf qu'il n'a de gestionnaire NULLE PART AILLEURS. Sur un navigateur de
+     * bureau et sur iOS, un lien `geo:` ne fait rigoureusement RIEN — pas
+     * d'erreur, pas de message, aucune réaction. Un bouton muet est pire qu'un
+     * bouton absent : l'utilisateur tape, retape, et conclut que l'application
+     * est cassée. Ce qui a été constaté, précisément.
+     *
+     * D'où cette URL, qui s'ouvre partout : le site sur un ordinateur,
+     * l'application Google Maps installée sur Android et sur iOS. Le prix payé
+     * est réel et assumé : on perd le sélecteur d'applications d'Android, donc
+     * Waze ne sera plus proposé. Aucune URL ne sait à la fois ouvrir un
+     * sélecteur et fonctionner ailleurs qu'Android ; entre « le choix de l'app
+     * sur un seul système » et « un bouton qui marche partout », c'est le second
+     * qui rend le service attendu.
+     *
+     * Piste ne guide toujours pas et ne calcule aucun itinéraire : il passe la
+     * destination à qui sait le faire. Et cela ne touche en rien le §9 — le fond
+     * de carte reste OpenStreetMap, il n'est pas question ici de tuiles.
      *
      * Les COORDONNÉES, jamais l'adresse écrite : une adresse de Dakar saisie à la
      * main (« en face du marché ») n'est pas géocodable, alors que le point capté
-     * sur le terrain conduit exactement devant la porte. Le nom est passé en
-     * libellé du point, pour que l'app de navigation affiche autre chose que deux
-     * nombres.
+     * sur le terrain conduit exactement devant la porte.
      */
-    public function lienGeo(): ?string
+    public function lienItineraire(): ?string
     {
         if (! $this->aDesCoordonnees()) {
             return null;
         }
 
-        $point = $this->latitude.','.$this->longitude;
-
-        return 'geo:'.$point.'?q='.rawurlencode($point).'('.rawurlencode($this->nom).')';
+        return 'https://www.google.com/maps/dir/?api=1&destination='
+            .rawurlencode($this->latitude.','.$this->longitude);
     }
 
     /**

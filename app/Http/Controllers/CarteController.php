@@ -115,7 +115,7 @@ class CarteController extends Controller
 
                 'derniere' => $this->derniereLigne($contact),
                 'fiche' => route('contacts.show', $contact),
-                'geo' => $contact->lienGeo(),
+                'itineraire' => $contact->lienItineraire(),
             ])->all(),
         ]);
     }

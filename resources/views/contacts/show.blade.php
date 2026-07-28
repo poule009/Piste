@@ -90,7 +90,7 @@
                  tapable, et l'itinéraire quand elle est située. Chaque ligne
                  n'apparaît que si l'information existe ; la section entière
                  disparaît quand il n'y en a aucune. --}}
-            @if ($contact->telephone || $contact->lienGeo())
+            @if ($contact->telephone || $contact->lienItineraire())
                 <section class="mb-2.5">
                     <p class="mb-2.5 mt-5 text-[13px] font-semibold uppercase tracking-wide text-taupe">Officine</p>
                     <div class="overflow-hidden rounded-lg border border-bord bg-white">
@@ -105,13 +105,13 @@
                             </a>
                         @endif
 
-                        {{-- « Y aller » (Phase 7 §4.5) : le lien `geo:` laisse le
-                             téléphone proposer ses applications de navigation.
-                             Piste ne guide pas et ne calcule aucun itinéraire.
-                             ABSENT — pas grisé — quand la pharmacie n'a pas de
-                             coordonnées (§7) : rien à proposer, rien à afficher. --}}
-                        @if ($lienGeo = $contact->lienGeo())
-                            <a href="{{ $lienGeo }}"
+                        {{-- « Y aller » (Phase 7 §4.5) : Piste passe la destination
+                             à l'application de navigation, il ne guide pas et ne
+                             calcule aucun itinéraire. ABSENT — pas grisé — quand la
+                             pharmacie n'a pas de coordonnées (§7) : rien à
+                             proposer, rien à afficher. --}}
+                        @if ($lienItineraire = $contact->lienItineraire())
+                            <a href="{{ $lienItineraire }}" target="_blank" rel="noopener"
                                class="flex min-h-tactile items-center justify-between gap-3 px-4 py-3 text-navy {{ $contact->telephone ? 'border-t border-sep' : '' }}">
                                 <span class="min-w-0">
                                     <span class="block text-[13px] text-taupe-clair">Itinéraire</span>

@@ -219,12 +219,30 @@ it('propose « Y aller » sur la fiche d\'une pharmacie située', function () {
     $contact = Contact::factory()->for($agent, 'utilisateur')
         ->create(['latitude' => 14.7028, 'longitude' => -17.4750]);
 
-    // Un schéma `geo:` et non l'URL d'un fournisseur : c'est le téléphone qui
-    // propose ses applications de navigation, Piste ne guide pas.
     actingAs($agent)->get(route('contacts.show', $contact))
         ->assertOk()
         ->assertSee('Y aller')
-        ->assertSee('geo:14.702800,-17.475000', false);
+        ->assertSee('destination=14.702800%2C-17.475000', false);
+});
+
+it('donne un lien d\'itinéraire réellement ouvrable, jamais un schéma muet', function () {
+    $agent = agentTerrain();
+    $contact = Contact::factory()->for($agent, 'utilisateur')
+        ->create(['latitude' => 14.7028, 'longitude' => -17.4750]);
+
+    // La garde qui manquait : un lien `geo:` n'a de gestionnaire QUE sur Android.
+    // Ailleurs — bureau, iOS — le bouton ne fait rigoureusement rien, sans la
+    // moindre erreur pour le signaler. Un bouton muet est pire qu'un bouton
+    // absent. On exige donc un schéma que tout appareil sait ouvrir.
+    $lien = $contact->lienItineraire();
+
+    expect($lien)->toStartWith('https://')
+        ->and($lien)->toContain('14.702800')
+        ->and($lien)->toContain('-17.475000');
+
+    // Et le même lien part sur la carte-info, pas seulement sur la fiche (§4.5).
+    expect(actingAs($agent)->getJson(route('carte.donnees'))->json('marqueurs.0.itineraire'))
+        ->toBe($lien);
 });
 
 it('n\'affiche aucun bouton « Y aller » sans coordonnées', function () {
@@ -235,7 +253,9 @@ it('n\'affiche aucun bouton « Y aller » sans coordonnées', function () {
     actingAs($agent)->get(route('contacts.show', $contact))
         ->assertOk()
         ->assertDontSee('Y aller')
-        ->assertDontSee('geo:', false);
+        ->assertDontSee('maps/dir', false);
+
+    expect($contact->lienItineraire())->toBeNull();
 });
 
 it('ne fait aucune requête N+1 (compte stable quel que soit le nombre de marqueurs)', function () {

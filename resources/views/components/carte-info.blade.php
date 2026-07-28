@@ -60,12 +60,13 @@
                x-text="{{ $etat }}.derniere || 'Aucune interaction pour l\'instant.'"></p>
 
             <div class="mt-3.5 flex gap-2.5">
-                {{-- « Y aller » délègue au téléphone (§4.5) : le système propose
-                     ses applications de navigation et l'utilisateur choisit la
-                     sienne. Piste ne guide pas. Le lien n'existe pas sans
-                     coordonnées — mais un marqueur en a forcément, d'où le
-                     x-show plutôt qu'un cas à part. --}}
-                <a x-show="{{ $etat }}.geo" :href="{{ $etat }}.geo"
+                {{-- « Y aller » délègue la navigation (§4.5) : Piste passe la
+                     destination, il ne guide pas. Ouvert dans un onglet à part,
+                     pour que revenir dans Piste ne demande pas de tout recharger.
+                     Le lien n'existe pas sans coordonnées — mais un marqueur en a
+                     forcément, d'où le x-show plutôt qu'un cas à part. --}}
+                <a x-show="{{ $etat }}.itineraire" :href="{{ $etat }}.itineraire"
+                   target="_blank" rel="noopener"
                    class="flex min-h-tactile flex-1 items-center justify-center gap-1.5 rounded-md bg-navy px-3 text-[15px] font-semibold text-white">
                     <x-icone-carte name="itineraire" class="h-[18px] w-[18px]" />
                     Y aller
