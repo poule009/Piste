@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\InscriptionEntrepriseController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Http\Controllers\CarteController;
 use App\Http\Controllers\CompteRenduController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ContactHistoriqueController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\MaJourneeController;
 use App\Http\Controllers\ModeleEmailController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\ProfilMotDePasseController;
+use App\Http\Controllers\ProximiteController;
 use App\Http\Controllers\RelanceDirecteController;
 use App\Http\Controllers\TacheController;
 use App\Http\Controllers\VerificationDoublonController;
@@ -166,6 +168,34 @@ Route::middleware('auth')->group(function () {
     Route::get('/profil/modeles/{modele}/modifier', [ModeleEmailController::class, 'edit'])->whereNumber('modele')->name('modeles.edit');
     Route::patch('/profil/modeles/{modele}', [ModeleEmailController::class, 'update'])->whereNumber('modele')->name('modeles.update');
     Route::delete('/profil/modeles/{modele}', [ModeleEmailController::class, 'destroy'])->whereNumber('modele')->name('modeles.destroy');
+
+    /*
+    |----------------------------------------------------------------------
+    | Carte & déplacement — Phase 7
+    |
+    | Réservées aux modes de travail `terrain` et `mixte` : le commercial
+    | exclusivement au téléphone n'a pas l'onglet, et n'a pas non plus les routes
+    | (§2). Masquer un lien n'a jamais protégé une URL — d'où le middleware.
+    |
+    | `carte.donnees` alimente Leaflet en JSON. Elle ne reçoit AUCUNE coordonnée
+    | d'utilisateur : le serveur ignore où se trouve le commercial, et les
+    | distances de la carte se calculent sur l'appareil (§4.6).
+    |
+    | `carte.proximite` fait exception et reçoit `lat`/`lon` — le temps d'une
+    | requête, pour trier. Rien n'en est écrit nulle part : voir l'en-tête de
+    | [[ProximiteController]], qui documente ce qu'on en fait et ce qu'on n'en
+    | fait pas.
+    |
+    | Aucune route d'écriture dans tout ce bloc : la carte ne crée pas de
+    | pharmacie (§9) et ne modifie rien. Elle regarde.
+    |----------------------------------------------------------------------
+    */
+    Route::middleware('carte')->group(function () {
+        Route::get('/carte', [CarteController::class, 'index'])->name('carte');
+        Route::get('/carte/proximite', ProximiteController::class)->name('carte.proximite');
+        Route::get('/carte/sans-position', [CarteController::class, 'sansPosition'])->name('carte.sans-position');
+        Route::get('/carte/donnees', [CarteController::class, 'donnees'])->name('carte.donnees');
+    });
 
     // Vérification de doublon à la sortie d'un champ, limitée en fréquence (§5).
     Route::post('/verification/doublon', VerificationDoublonController::class)

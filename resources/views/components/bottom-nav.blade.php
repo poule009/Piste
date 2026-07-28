@@ -12,7 +12,7 @@
     $items = array_values(array_filter([
         ['key' => 'journee',  'label' => 'Ma journée', 'route' => 'ma-journee',    'icone' => 'journee'],
         ['key' => 'contacts', 'label' => 'Contacts',   'route' => 'contacts.index', 'icone' => 'contacts'],
-        ['key' => 'carte',    'label' => 'Carte',       'route' => null,         'icone' => 'carte', 'visible' => $carteVisible],
+        ['key' => 'carte',    'label' => 'Carte',       'route' => 'carte',      'icone' => 'carte', 'visible' => $carteVisible],
         ['key' => 'profil',   'label' => 'Profil',      'route' => 'profil',     'icone' => 'profil'],
     ], fn ($item) => $item['visible'] ?? true));
 @endphp

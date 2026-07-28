@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EstResponsable;
+use App\Http\Middleware\PeutVoirLaCarte;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,9 +15,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Alias du middleware de rôle : réserve une route au responsable.
+        // Alias des middlewares d'accès : le rôle réserve la gestion d'équipe au
+        // responsable, le mode de travail réserve la carte à ceux qui se
+        // déplacent (Phase 7 §2).
         $middleware->alias([
             'responsable' => EstResponsable::class,
+            'carte' => PeutVoirLaCarte::class,
         ]);
 
         // Les invités non authentifiés sont redirigés vers notre route francisée.

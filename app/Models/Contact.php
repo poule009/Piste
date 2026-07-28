@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\StatutContact;
 use App\Models\Concerns\AppartientAEntreprise;
+use App\Services\DistanceVolDOiseau;
 use App\Services\NormalisationTelephone;
 use Database\Factories\ContactFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -196,6 +197,72 @@ class Contact extends Model
     }
 
     /**
+     * Les contacts situés — les seuls que la carte peut porter (Phase 7 §2, §4.7).
+     *
+     * Une pharmacie sans GPS n'est pas masquée pour autant : elle est comptée et
+     * listée à part (voir scopeSansPosition). Ne rien dire d'elle la ferait
+     * disparaître de la vue du commercial sans qu'il sache pourquoi.
+     */
+    public function scopeAvecPosition(Builder $query): Builder
+    {
+        return $query
+            ->whereNotNull($this->qualifyColumn('latitude'))
+            ->whereNotNull($this->qualifyColumn('longitude'));
+    }
+
+    /**
+     * Le complément exact du précédent : une coordonnée manquante suffit à sortir
+     * de la carte, puisqu'un point en demande deux.
+     */
+    public function scopeSansPosition(Builder $query): Builder
+    {
+        return $query->where(function (Builder $sous): void {
+            $sous->whereNull($this->qualifyColumn('latitude'))
+                ->orWhereNull($this->qualifyColumn('longitude'));
+        });
+    }
+
+    /**
+     * Distance à vol d'oiseau depuis un point, en mètres — ou null si la
+     * pharmacie n'est pas située (Phase 7 §4.4).
+     */
+    public function distanceDepuis(float $latitude, float $longitude): ?float
+    {
+        if (! $this->aDesCoordonnees()) {
+            return null;
+        }
+
+        return app(DistanceVolDOiseau::class)
+            ->entre($latitude, $longitude, (float) $this->latitude, (float) $this->longitude);
+    }
+
+    /**
+     * Lien de navigation vers la pharmacie — ou null sans coordonnées, auquel cas
+     * le bouton « Y aller » n'existe pas du tout (Phase 7 §4.5, §7).
+     *
+     * Schéma `geo:` et non une URL d'un fournisseur précis : c'est le système qui
+     * propose ses applications de navigation installées et laisse l'utilisateur
+     * choisir la sienne. Piste ne guide pas, ne calcule aucun itinéraire, et
+     * n'impose ni Google Maps, ni Waze, ni Plans.
+     *
+     * Les COORDONNÉES, jamais l'adresse écrite : une adresse de Dakar saisie à la
+     * main (« en face du marché ») n'est pas géocodable, alors que le point capté
+     * sur le terrain conduit exactement devant la porte. Le nom est passé en
+     * libellé du point, pour que l'app de navigation affiche autre chose que deux
+     * nombres.
+     */
+    public function lienGeo(): ?string
+    {
+        if (! $this->aDesCoordonnees()) {
+            return null;
+        }
+
+        $point = $this->latitude.','.$this->longitude;
+
+        return 'geo:'.$point.'?q='.rawurlencode($point).'('.rawurlencode($this->nom).')';
+    }
+
+    /**
      * =================================================================
      *  LE FILTRE PAR AGENT — EXPLICITE, JAMAIS AUTOMATIQUE (brief §3.1)
      * =================================================================
@@ -292,6 +359,40 @@ class Contact extends Model
             StatutContact::Interesse => ['texte' => 'Intéressé', 'style' => 'contour', 'ton' => 'amber', 'barre' => 'neutre'],
             StatutContact::PasInteresse => ['texte' => 'Pas intéressé', 'style' => 'contour', 'ton' => 'mort', 'barre' => 'neutre'],
             default => ['texte' => $this->statut->libelle(), 'style' => 'contour', 'ton' => 'neutre', 'barre' => 'neutre'],
+        };
+    }
+
+    /**
+     * La couleur du marqueur sur la carte (Phase 7 §4.2).
+     *
+     * Même vocabulaire de couleurs que les badges — rouge le retard, ambre
+     * l'affaire en cours, vert la signature — mais PAS le même découpage que
+     * `badge()['barre']`, et l'écart est voulu. La barre de la liste distingue ce
+     * qui appelle un geste de ce qui n'en appelle pas ; la carte, elle, doit se
+     * lire d'un coup d'œil à trente marqueurs : « en réflexion » et « intéressé »
+     * y sont ambre au même titre qu'« en essai », parce qu'à cette distance la
+     * question est « où en suis-je », pas « qu'est-ce que je fais aujourd'hui ».
+     *
+     * Le RETARD prime sur le statut, comme la règle de priorité des badges. Une
+     * relance due AUJOURD'HUI ne prime pas : elle n'est pas un manquement, et la
+     * carte sert à situer, pas à réclamer.
+     *
+     * Nécessite tacheOuverteUrgente CHARGÉE (eager loading) — sans quoi une carte
+     * de cinquante pharmacies ferait cinquante requêtes.
+     *
+     * @return 'rouge'|'amber'|'vert'|'neutre'|'mort'
+     */
+    public function tonCarte(): string
+    {
+        if (($this->apercuRelance()['etat'] ?? null) === 'retard') {
+            return 'rouge';
+        }
+
+        return match ($this->statut) {
+            StatutContact::Signe => 'vert',
+            StatutContact::EnReflexion, StatutContact::Interesse, StatutContact::EnEssai => 'amber',
+            StatutContact::PasInteresse => 'mort',
+            default => 'neutre',
         };
     }
 

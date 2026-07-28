@@ -9,6 +9,11 @@
     <title>@hasSection('title')@yield('title') · Piste @else Piste @endif</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    {{-- Ressources propres à UN écran, poussées par la vue (@push('assets')).
+         Sert à la carte, dont Leaflet est une entrée Vite à part : les écrans qui
+         ne montrent pas de carte n'en paient pas le poids (Phase 7). --}}
+    @stack('assets')
 </head>
 {{--
     Layout des écrans publics (connexion, inscription, mot de passe).
