@@ -8,10 +8,12 @@ use App\Http\Controllers\CompteRenduController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ContactHistoriqueController;
 use App\Http\Controllers\ContactPositionController;
+use App\Http\Controllers\EmailController;
 use App\Http\Controllers\EquipeController;
 use App\Http\Controllers\InteractionController;
 use App\Http\Controllers\InterlocuteurController;
 use App\Http\Controllers\MaJourneeController;
+use App\Http\Controllers\ModeleEmailController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\ProfilMotDePasseController;
 use App\Http\Controllers\RelanceDirecteController;
@@ -122,6 +124,48 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/contacts/{contact}/relances/nouvelle', [RelanceDirecteController::class, 'create'])->whereNumber('contact')->name('relances.create');
     Route::post('/contacts/{contact}/relances', [RelanceDirecteController::class, 'store'])->whereNumber('contact')->name('relances.store');
+
+    /*
+    |----------------------------------------------------------------------
+    | Emails de suivi — Phase 6
+    |
+    | Piste N'ENVOIE RIEN : ces routes préparent un destinataire, un sujet et un
+    | corps, et rendent un lien `mailto:` que l'application mail du téléphone
+    | ouvre. Il n'y a donc AUCUNE route d'envoi — l'ouverture du lien est l'
+    | affaire du navigateur, pas du serveur — et rien n'est écrit dans
+    | `emails_envoyes`, table laissée en sommeil (§2).
+    |
+    | `emails.consigner` est la seule route qui écrit : elle enregistre, à la
+    | demande de l'utilisateur, la ligne d'historique « Email envoyé à … ».
+    |
+    | Comme partout, paramètres numériques verrouillés et résolus à la main dans
+    | le contrôleur : contact visible par l'agent, interlocuteur appartenant à ce
+    | contact, modèle appartenant à cet utilisateur.
+    |----------------------------------------------------------------------
+    */
+    Route::get('/contacts/{contact}/email', [EmailController::class, 'choix'])->whereNumber('contact')->name('emails.choix');
+    Route::get('/contacts/{contact}/email/ecrire', [EmailController::class, 'ecrire'])->whereNumber('contact')->name('emails.ecrire');
+    Route::post('/contacts/{contact}/email/consigner', [EmailController::class, 'consigner'])->whereNumber('contact')->name('emails.consigner');
+    Route::get('/contacts/{contact}/email/adresse/{interlocuteur}', [EmailController::class, 'adresse'])
+        ->whereNumber('contact')->whereNumber('interlocuteur')->name('emails.adresse');
+    Route::patch('/interlocuteurs/{interlocuteur}/email', [EmailController::class, 'enregistrerAdresse'])
+        ->whereNumber('interlocuteur')->name('interlocuteurs.email');
+
+    /*
+    |----------------------------------------------------------------------
+    | Modèles d'email personnels — Phase 6
+    |
+    | Sous /profil : la gestion à froid des modèles est une affaire de réglage,
+    | pas un cinquième onglet. La barre du bas garde ses quatre entrées.
+    | Les modèles sont PERSONNELS : celui d'un collègue donne un 404.
+    |----------------------------------------------------------------------
+    */
+    Route::get('/profil/modeles', [ModeleEmailController::class, 'index'])->name('modeles.index');
+    Route::get('/profil/modeles/nouveau', [ModeleEmailController::class, 'create'])->name('modeles.create');
+    Route::post('/profil/modeles', [ModeleEmailController::class, 'store'])->name('modeles.store');
+    Route::get('/profil/modeles/{modele}/modifier', [ModeleEmailController::class, 'edit'])->whereNumber('modele')->name('modeles.edit');
+    Route::patch('/profil/modeles/{modele}', [ModeleEmailController::class, 'update'])->whereNumber('modele')->name('modeles.update');
+    Route::delete('/profil/modeles/{modele}', [ModeleEmailController::class, 'destroy'])->whereNumber('modele')->name('modeles.destroy');
 
     // Vérification de doublon à la sortie d'un champ, limitée en fréquence (§5).
     Route::post('/verification/doublon', VerificationDoublonController::class)

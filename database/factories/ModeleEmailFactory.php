@@ -18,6 +18,12 @@ class ModeleEmailFactory extends Factory
      * Par défaut un modèle PERSONNEL (rattaché à un utilisateur) : entreprise_id
      * en est repris à la création. Les variables sont stockées telles quelles.
      *
+     * La syntaxe est celle que la Phase 6 a tranchée — accolades SIMPLES,
+     * {pharmacie} et non {{pharmacie}} : la double accolade se confondait à la
+     * lecture avec celle de Blade, sur un texte que l'utilisateur écrit lui-même
+     * et relit dans un champ. Voir PreparationEmail, point de vérité unique de
+     * la résolution.
+     *
      * @return array<string, mixed>
      */
     public function definition(): array
@@ -27,9 +33,9 @@ class ModeleEmailFactory extends Factory
             'nom' => fake()->randomElement([
                 'Présentation', 'Suite à notre visite', 'Envoi du catalogue',
             ]),
-            'sujet' => 'Proposition pour {{pharmacie}}',
-            'corps' => "Bonjour {{interlocuteur}},\n\nSuite à notre échange, ".
-                "je vous joins notre proposition pour {{pharmacie}}.\n\nBien à vous.",
+            'sujet' => 'Proposition pour {pharmacie}',
+            'corps' => "Bonjour {interlocuteur},\n\nSuite à notre échange, ".
+                "je vous joins notre proposition pour {pharmacie}.\n\n{moi}",
         ];
     }
 

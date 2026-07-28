@@ -78,6 +78,11 @@
                 @endif
                 <x-badge :ton="$badgeStatut['ton']" style="contour">{{ $badgeStatut['texte'] }}</x-badge>
             </div>
+
+            {{-- Les deux gestes de suivi, en TÊTE de fiche (Phase 6 §3.1) : le
+                 compte-rendu et l'email, côte à côte et toujours atteignables
+                 sans dérouler l'historique. --}}
+            <x-actions-fiche :contact="$contact" />
         </div>
 
         <div class="p-4">
@@ -166,11 +171,12 @@
                 </div>
             </section>
 
-            {{-- Action principale : le geste central du produit (§3.1). Puis, en
-                 second, la relance directe — « je veux juste un rappel », sans
-                 échange à noter (Phase 5 §3.6). --}}
-            <div class="mt-6 mb-2 flex flex-col gap-2.5">
-                <x-bouton :href="route('comptes-rendus.create', $contact)">Ajouter un compte-rendu</x-bouton>
+            {{-- La relance directe — « je veux juste un rappel », sans échange à
+                 noter (Phase 5 §3.6). Le compte-rendu et l'email, eux, sont
+                 passés en TÊTE de fiche en Phase 6 : les répéter ici donnerait
+                 deux chemins pour le même geste, et le doute sur la différence
+                 entre les deux. --}}
+            <div class="mt-6 mb-2">
                 <x-bouton variante="secondaire" :href="route('relances.create', $contact)">Programmer une relance</x-bouton>
             </div>
         </div>

@@ -67,6 +67,35 @@ class ModeleEmail extends Model
     }
 
     /**
+     * =================================================================
+     *  LA PORTÉE PAR UTILISATEUR — EXPLICITE, JAMAIS AUTOMATIQUE (§3.3)
+     * =================================================================
+     *
+     * Les modèles sont PERSONNELS : chacun ne voit et n'atteint que les siens,
+     * y compris un responsable. Un modèle d'email est un brouillon de plume,
+     * pas une donnée d'entreprise — le responsable n'a rien à y faire tant que
+     * les modèles partagés ne sont pas construits (cas réservé, §9).
+     *
+     * À appeler dans TOUTE requête de modèle, aussi bien pour lister que pour
+     * résoudre un identifiant d'URL. L'oublier n'échoue pas : ça montre le
+     * texte d'un collègue. Le global scope entreprise ne suffit donc pas ici,
+     * il ne descend pas au niveau de l'utilisateur.
+     */
+    public function scopeAppartenantA(Builder $query, User $utilisateur): Builder
+    {
+        return $query->where($this->qualifyColumn('utilisateur_id'), $utilisateur->id);
+    }
+
+    /**
+     * Ordre d'affichage des modèles : le plus récemment touché d'abord. Celui
+     * qu'on vient d'écrire est presque toujours celui qu'on veut renvoyer.
+     */
+    public function scopeRecentsDAbord(Builder $query): Builder
+    {
+        return $query->orderByDesc('updated_at')->orderByDesc('id');
+    }
+
+    /**
      * Modèles d'entreprise (partagés, sans propriétaire).
      */
     public function scopeDEntreprise(Builder $query): Builder

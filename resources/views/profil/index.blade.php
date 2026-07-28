@@ -55,6 +55,18 @@
                 <span>Changer mon mot de passe</span><span class="text-xl text-taupe-clair">&rsaquo;</span>
             </a>
 
+            {{-- Les modèles d'email vivent ICI, pas dans la barre du bas (Phase 6
+                 §3.4) : les ranger est un réglage occasionnel, la barre garde ses
+                 quatre entrées quotidiennes. --}}
+            <a href="{{ route('modeles.index') }}"
+               class="flex min-h-tactile items-center justify-between border-t border-sep px-5 py-3 text-base">
+                <span>Mes modèles d'email</span>
+                <span class="flex items-center gap-2 text-taupe-clair">
+                    <span class="font-mono text-[15px]">{{ $utilisateur->modelesPersonnels()->count() }}</span>
+                    <span class="text-xl">&rsaquo;</span>
+                </span>
+            </a>
+
             @if ($utilisateur->estResponsable())
                 <a href="{{ route('equipe.index') }}"
                    class="flex min-h-tactile items-center justify-between border-t border-sep px-5 py-3 text-base">

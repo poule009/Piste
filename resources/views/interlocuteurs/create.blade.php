@@ -8,6 +8,16 @@
     <div class="flex-1 px-6 py-6"
          x-data="interlocuteurEmail({ urlVerif: '{{ route('verification.doublon') }}', csrf: '{{ csrf_token() }}' })">
 
+        {{-- Arrivée depuis le bouton « Email » d'une fiche sans personne connue
+             (Phase 6 §3.5) : il faut quelqu'un à qui écrire avant d'écrire. --}}
+        @if (session('status') === 'email-sans-interlocuteur')
+            <div class="mb-5">
+                <x-alerte variante="neutre" titre="Personne à qui écrire">
+                    Cette pharmacie n'a aucun interlocuteur enregistré. Ajoutez-en un, avec son adresse email.
+                </x-alerte>
+            </div>
+        @endif
+
         <form method="POST" action="{{ route('interlocuteurs.store', $contact) }}">
             @csrf
 

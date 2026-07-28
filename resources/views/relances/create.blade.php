@@ -29,6 +29,18 @@
 </div>
 
 <div class="flex-1 px-[18px] py-6">
+    {{-- Arrivée depuis « Oui, consigner l'envoi » (Phase 6 §3.2) : la ligne est
+         déjà dans l'historique, on enchaîne sur la suite naturelle du geste —
+         « je repasse quand ? ». Rien n'oblige à programmer : quitter cet écran
+         laisse la consignation en place. --}}
+    @if (session('status') === 'email-consigne')
+        <div class="mb-5">
+            <x-alerte variante="succes" titre="Envoi consigné">
+                Programmez une relance de suivi, ou revenez à la fiche.
+            </x-alerte>
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('relances.store', $contact) }}"
           x-data="{ echeance: '{{ $echeance }}', avecHeure: {{ $avecHeure ? 'true' : 'false' }} }">
         @csrf

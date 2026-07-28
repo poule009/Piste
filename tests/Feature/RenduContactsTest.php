@@ -55,7 +55,11 @@ it('affiche une fiche nue (sans téléphone, GPS, interlocuteur ni historique) s
         ->assertOk()
         ->assertSee($contact->nom)
         ->assertSee('Ajouter un interlocuteur')
-        ->assertSee('Ajouter un compte-rendu');
+        // Les deux gestes de suivi sont passés en TÊTE de fiche en Phase 6. Le
+        // bouton « Email » y est présent même sur une fiche nue : il mène alors
+        // à l'ajout d'un interlocuteur, jamais à un bouton muet (Phase 6 §3.5).
+        ->assertSee('Compte-rendu')
+        ->assertSee('Email');
 });
 
 it('affiche le bandeau d\'annulation après une suppression', function () {
