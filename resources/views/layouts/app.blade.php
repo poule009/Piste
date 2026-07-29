@@ -8,6 +8,8 @@
 
     <title>@hasSection('title')@yield('title') · Piste @else Piste @endif</title>
 
+    @include('layouts._pwa')
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 {{--

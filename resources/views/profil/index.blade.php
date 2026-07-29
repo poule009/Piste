@@ -67,6 +67,13 @@
                 </span>
             </a>
 
+            {{-- Rouvre la présentation des cinq écrans à tout moment, sans rien
+                 écrire : `onboarding_vu` reste tel quel (Phase 10 §2.3). --}}
+            <a href="{{ route('onboarding.revoir') }}"
+               class="flex min-h-tactile items-center justify-between border-t border-sep px-5 py-3 text-base">
+                <span>Revoir la présentation</span><span class="text-xl text-taupe-clair">&rsaquo;</span>
+            </a>
+
             @if ($utilisateur->estResponsable())
                 <a href="{{ route('equipe.index') }}"
                    class="flex min-h-tactile items-center justify-between border-t border-sep px-5 py-3 text-base">

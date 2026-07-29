@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <style>
+      .fond { fill: #1C2B3A; }
+      .anneau { fill: none; stroke: #E08D2C; stroke-width: 18; }
+      .arc { fill: none; stroke: #E08D2C; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 3 14; }
+      .point { fill: #F5F2EA; }
+    </style>
+  </defs>
+
+  <!-- fond navy, coins arrondis façon icône d'app -->
+  <rect class="fond" x="0" y="0" width="512" height="512" rx="112" />
+
+  <!-- anneau amber : la cible -->
+  <circle class="anneau" cx="256" cy="256" r="118" />
+
+  <!-- arc pointillé partant du point central vers l'anneau -->
+  <path class="arc" d="M 256 256 A 150 150 0 0 1 380 200" />
+
+  <!-- point de départ, au centre -->
+  <circle class="point" cx="256" cy="256" r="14" />
+</svg>

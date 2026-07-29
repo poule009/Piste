@@ -11,7 +11,7 @@ commerciaux depuis leur téléphone.
 ## Stack
 
 Laravel 12 · PHP 8.3 (8.2 minimum) · Blade · Alpine.js 3 · Tailwind CSS v4 · MySQL (SQLite en local)
-Hébergement : Hetzner via Laravel Forge.
+Hébergement : Laravel Cloud.
 
 ## Installation locale
 
@@ -38,9 +38,51 @@ php artisan serve    # dans un autre : http://localhost:8000
 > Alternative tout-en-un : `composer run dev` lance en parallèle le serveur PHP,
 > le worker de queue et Vite.
 
-Le point d'entrée `/` redirige vers `/test`, la page de démonstration du layout mobile
-(header navy fixe, contenu défilant, bottom nav à 4 entrées, polices et couleurs du
-design system, compteur Alpine).
+Le point d'entrée `/` est **Ma journée**, l'écran d'accueil quotidien : les relances
+dues, groupées en retards, rendez-vous et rappels.
+
+## Mise en production
+
+Avant de confier l'application à un utilisateur, et après chaque déploiement :
+
+```bash
+php artisan piste:controle-production
+```
+
+La commande est en lecture seule et sort en erreur si un réglage sensible cloche —
+`APP_DEBUG` resté allumé, journaux sans rotation, application servie hors HTTPS. Elle
+doit être lancée **sur le serveur** : elle lit l'environnement réel, pas celui du poste
+de développement.
+
+### Application installable (PWA)
+
+Piste s'installe sur l'écran d'accueil du téléphone : manifeste
+[`public/manifest.json`](public/manifest.json), icônes dans [`public/icones/`](public/icones/)
+dérivées de [`public/piste-logo.svg`](public/piste-logo.svg), service worker
+[`public/sw.js`](public/sw.js).
+
+> **Installable ne veut pas dire utilisable hors réseau.** Le service worker ne met
+> rien en cache, délibérément — voir son en-tête. Sans connexion, l'utilisateur voit
+> l'erreur réseau standard du navigateur. Aucune notification push non plus.
+
+Pour régénérer les icônes après une retouche du logo, rastériser le SVG aux tailles
+180, 192 et 512 (plus une variante 512 à fond carré pour `purpose: maskable`).
+
+### Journaux
+
+Rotation quotidienne obligatoire en production (`LOG_CHANNEL=daily`), rétention bornée
+par `LOG_DAILY_DAYS`, niveau `error` — le niveau `debug` écrirait chaque requête SQL,
+donc des données de contacts, dans le journal. Voir le bloc production de
+[`.env.example`](.env.example).
+
+Il n'y a **pas** de journal d'activité métier : pour un utilisateur unique, les journaux
+d'erreur Laravel suffisent.
+
+### Sauvegardes
+
+Sauvegarde quotidienne de MySQL, gérée par l'hébergeur (Laravel Cloud) — **rétention
+réglée à 7 jours**. Aucun mécanisme de sauvegarde côté code : il n'y en a pas besoin,
+et un second mécanisme serait un second endroit où se tromper.
 
 ## Design system
 

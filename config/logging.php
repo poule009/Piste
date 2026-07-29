@@ -65,6 +65,22 @@ return [
             'replace_placeholders' => true,
         ],
 
+        /*
+         | Canal de PRODUCTION (Phase 10 §5.2).
+         |
+         | `daily` plutôt que `single` : un fichier par jour, les plus vieux
+         | effacés au-delà de `days`. C'est la rotation demandée — sur `single`,
+         | laravel.log grossit sans fin jusqu'à remplir le disque, et le jour où
+         | il le remplit, l'application s'arrête.
+         |
+         | 14 jours : assez pour remonter un incident signalé la semaine
+         | précédente, assez peu pour que le volume reste borné. Réglable par
+         | LOG_DAILY_DAYS sans toucher au code.
+         |
+         | ⚠ Le niveau doit rester `error` en production (LOG_LEVEL=error) :
+         |   `debug` écrirait chaque requête SQL, donc des données de contacts et
+         |   d'interlocuteurs, dans un fichier qui n'est pas fait pour ça (§4.3).
+         */
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),

@@ -74,6 +74,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => RoleUtilisateur::class,
             'mode_travail' => ModeTravail::class,
+            'onboarding_vu' => 'boolean',
         ];
     }
 

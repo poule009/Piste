@@ -36,8 +36,26 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'role' => RoleUtilisateur::Agent,
             'mode_travail' => ModeTravail::Mixte,
+
+            // Utilisateur ÉTABLI par défaut : la présentation est derrière lui.
+            // Sans ce vrai, chaque test authentifié serait intercepté par
+            // [[ADejaVuLaPresentation]] et redirigé vers /bienvenue au lieu de
+            // l'écran qu'il vérifie. Les tests de la présentation elle-même
+            // prennent l'état ->jamaisConnecte() ci-dessous.
+            'onboarding_vu' => true,
+
             'remember_token' => Str::random(10),
         ];
+    }
+
+    /**
+     * Compte tout neuf, qui n'a pas encore vu la présentation (Phase 10 §2.3).
+     */
+    public function jamaisConnecte(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'onboarding_vu' => false,
+        ]);
     }
 
     /**

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ADejaVuLaPresentation;
 use App\Http\Middleware\EstResponsable;
 use App\Http\Middleware\PeutVoirLaCarte;
 use Illuminate\Foundation\Application;
@@ -22,6 +23,13 @@ return Application::configure(basePath: dirname(__DIR__))
             'responsable' => EstResponsable::class,
             'carte' => PeutVoirLaCarte::class,
         ]);
+
+        // La présentation s'ouvre avant tout autre écran à la première connexion
+        // (Phase 10 §2.3) : le middleware est donc appliqué au groupe `web`
+        // entier, et non route par route — une route ajoutée demain est couverte
+        // sans qu'on ait à y penser. Il ne fait rien pour un visiteur non
+        // authentifié.
+        $middleware->appendToGroup('web', ADejaVuLaPresentation::class);
 
         // Les invités non authentifiés sont redirigés vers notre route francisée.
         $middleware->redirectGuestsTo(fn () => route('connexion'));

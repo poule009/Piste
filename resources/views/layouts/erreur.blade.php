@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#1C2B3A">
     <title>@yield('title') · Piste</title>
+    @include('layouts._pwa')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 {{-- Layout des pages d'erreur : autonome, sans dépendance à l'authentification. --}}

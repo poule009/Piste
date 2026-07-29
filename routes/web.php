@@ -15,6 +15,7 @@ use App\Http\Controllers\InteractionController;
 use App\Http\Controllers\InterlocuteurController;
 use App\Http\Controllers\MaJourneeController;
 use App\Http\Controllers\ModeleEmailController;
+use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\ProfilMotDePasseController;
 use App\Http\Controllers\ProximiteController;
@@ -56,6 +57,23 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/profil', [ProfilController::class, 'index'])->name('profil');
     Route::patch('/profil', [ProfilController::class, 'update'])->name('profil.update');
+
+    /*
+    |----------------------------------------------------------------------
+    | La présentation — Phase 10
+    |
+    | Deux GET pour la même séquence de cinq écrans : `onboarding.index` est
+    | l'ouverture automatique de la première connexion (voir le middleware
+    | [[ADejaVuLaPresentation]]), `onboarding.revoir` la re-consultation depuis
+    | le Profil — celle-ci n'écrit rien.
+    |
+    | `onboarding.termine` est la seule écriture : elle marque `onboarding_vu`,
+    | qu'on ait lu les cinq écrans ou cliqué « Passer » (§2.3).
+    |----------------------------------------------------------------------
+    */
+    Route::get('/bienvenue', [OnboardingController::class, 'index'])->name('onboarding.index');
+    Route::post('/bienvenue/termine', [OnboardingController::class, 'termine'])->name('onboarding.termine');
+    Route::get('/profil/presentation', [OnboardingController::class, 'revoir'])->name('onboarding.revoir');
 
     Route::get('/profil/mot-de-passe', [ProfilMotDePasseController::class, 'edit'])->name('profil.mot-de-passe');
     Route::put('/profil/mot-de-passe', [ProfilMotDePasseController::class, 'update'])->name('profil.mot-de-passe.update');
