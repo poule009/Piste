@@ -10,6 +10,7 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ContactHistoriqueController;
 use App\Http\Controllers\ContactPositionController;
 use App\Http\Controllers\EmailController;
+use App\Http\Controllers\EntrepriseReglagesController;
 use App\Http\Controllers\EquipeController;
 use App\Http\Controllers\InteractionController;
 use App\Http\Controllers\InterlocuteurController;
@@ -226,6 +227,22 @@ Route::middleware('auth')->group(function () {
     |----------------------------------------------------------------------
     */
     Route::middleware('responsable')->group(function () {
+        /*
+        |------------------------------------------------------------------
+        | Réglages d'entreprise — Phase 11
+        |
+        | Le vocabulaire de la cible se corrige ici, une fois l'entreprise
+        | créée. Réservé au responsable, comme le reste de ce qui engage
+        | l'entreprise entière : ce mot s'affiche sur les écrans de TOUS ses
+        | commerciaux, ce n'est pas un réglage personnel.
+        |
+        | Aucun identifiant d'entreprise dans l'URL : le contrôleur ne peut
+        | modifier que celle de l'utilisateur connecté.
+        |------------------------------------------------------------------
+        */
+        Route::get('/entreprise/reglages', [EntrepriseReglagesController::class, 'index'])->name('entreprise.reglages');
+        Route::patch('/entreprise/reglages', [EntrepriseReglagesController::class, 'update'])->name('entreprise.reglages.update');
+
         Route::get('/equipe', [EquipeController::class, 'index'])->name('equipe.index');
         Route::get('/equipe/nouveau', [EquipeController::class, 'create'])->name('equipe.create');
         Route::post('/equipe', [EquipeController::class, 'store'])->name('equipe.store');

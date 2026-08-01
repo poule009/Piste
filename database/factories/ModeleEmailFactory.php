@@ -19,7 +19,7 @@ class ModeleEmailFactory extends Factory
      * en est repris à la création. Les variables sont stockées telles quelles.
      *
      * La syntaxe est celle que la Phase 6 a tranchée — accolades SIMPLES,
-     * {pharmacie} et non {{pharmacie}} : la double accolade se confondait à la
+     * {etablissement} et non {{etablissement}} : la double accolade se confondait à la
      * lecture avec celle de Blade, sur un texte que l'utilisateur écrit lui-même
      * et relit dans un champ. Voir PreparationEmail, point de vérité unique de
      * la résolution.
@@ -33,9 +33,9 @@ class ModeleEmailFactory extends Factory
             'nom' => fake()->randomElement([
                 'Présentation', 'Suite à notre visite', 'Envoi du catalogue',
             ]),
-            'sujet' => 'Proposition pour {pharmacie}',
+            'sujet' => 'Proposition pour {etablissement}',
             'corps' => "Bonjour {interlocuteur},\n\nSuite à notre échange, ".
-                "je vous joins notre proposition pour {pharmacie}.\n\n{moi}",
+                "je vous joins notre proposition pour {etablissement}.\n\n{moi}",
         ];
     }
 

@@ -13,7 +13,7 @@
         @if (session('status') === 'email-sans-interlocuteur')
             <div class="mb-5">
                 <x-alerte variante="neutre" titre="Personne à qui écrire">
-                    Cette pharmacie n'a aucun interlocuteur enregistré. Ajoutez-en un, avec son adresse email.
+                    Cette fiche n'a aucun interlocuteur enregistré. Ajoutez-en un, avec son adresse email.
                 </x-alerte>
             </div>
         @endif
@@ -25,18 +25,18 @@
             <x-champ name="poste" label="Poste" placeholder="Ex. Gérante" />
             <x-champ name="telephone" label="Téléphone" type="tel" mono inputmode="tel" placeholder="+221 77 000 00 00" />
 
-            <x-champ name="email" label="Email" type="email" mono placeholder="prenom@pharmacie.sn"
+            <x-champ name="email" label="Email" type="email" mono placeholder="prenom@exemple.sn"
                      x-on:blur="verifierEmail($event.target.value)" />
 
             <div x-show="existe" x-cloak class="mb-5 -mt-2">
                 <x-alerte variante="neutre" titre="Cette adresse est déjà utilisée">
-                    Un autre contact utilise cette adresse. C'est normal si la même personne gère plusieurs officines.
+                    Un autre contact utilise cette adresse. C'est normal si la même personne gère plusieurs {{ $motCibles }}.
                 </x-alerte>
             </div>
 
             <x-bouton type="submit">Enregistrer</x-bouton>
             <p class="mt-2 text-sm text-taupe">
-                L'email n'empêche jamais l'enregistrement, contrairement au téléphone de l'officine.
+                L'email n'empêche jamais l'enregistrement, contrairement au téléphone de la fiche.
             </p>
         </form>
     </div>

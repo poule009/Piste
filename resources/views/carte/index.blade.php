@@ -39,9 +39,9 @@
 <div class="flex min-h-screen flex-col"
      x-data="{
          panneau: false,
-         choix: null,          // la pharmacie de la carte-info, null = fermée
+         choix: null,          // le contact de la carte-info, null = fermée
          positionActive: null, // null tant que le téléphone n'a pas répondu
-         marqueurs: null,      // nombre de pharmacies placées, null tant qu'inconnu
+         marqueurs: null,      // nombre de contacts placés, null tant qu'inconnu
          tuilesHs: false,
      }"
      x-on:carte-info.window="choix = $event.detail"
@@ -51,18 +51,22 @@
      x-on:carte-position.window="positionActive = $event.detail.active">
 
     @if ($nbSitueesEnTout === 0)
-        {{-- Aucune pharmacie située, jamais (§7). On ne rend pas une carte vide
-             sur laquelle il n'y aurait rien à taper : on dit ce qui manque et on
-             renvoie là où ça se répare — le terrain. --}}
+        {{-- Rien à placer sur la carte, jamais (§7). On ne rend pas une carte
+             vide sur laquelle il n'y aurait rien à taper : on dit ce qui manque
+             et on renvoie là où ça se répare — le terrain. --}}
         <x-entete titre="Carte" />
 
         <div class="flex-1 p-4">
-            <x-etat-vide titre="Aucune pharmacie située">
+            {{-- « Aucune position enregistrée » : le titre parle de la position,
+                 mot fixe, et non du mot configurable qu'il faudrait accorder
+                 (Phase 11 §2.4). Le mot lui-même suit, précédé d'un nombre —
+                 un chiffre ne s'accorde pas. --}}
+            <x-etat-vide titre="Aucune position enregistrée">
                 @if ($nbSansPosition > 0)
-                    Vos {{ $nbSansPosition }} {{ \Illuminate\Support\Str::plural('pharmacie', $nbSansPosition) }}
-                    n'ont pas encore de position. Ouvrez une fiche depuis le terrain pour l'enregistrer.
+                    {{ $nbSansPosition }} {{ $nbSansPosition > 1 ? $motCibles : $motCible }} sans position
+                    pour l'instant. Ouvrez une fiche depuis le terrain pour l'enregistrer.
                 @else
-                    Ajoutez votre première pharmacie depuis le terrain, quand vous y êtes.
+                    Ajoutez votre première fiche depuis le terrain, quand vous y êtes.
                     Sa position sera enregistrée en même temps.
                 @endif
 
@@ -70,7 +74,7 @@
                     @if ($nbSansPosition > 0)
                         <x-bouton variante="secondaire" :href="route('carte.sans-position')">Voir la liste</x-bouton>
                     @else
-                        <x-bouton variante="secondaire" :href="route('contacts.create')">Ajouter une pharmacie</x-bouton>
+                        <x-bouton variante="secondaire" :href="route('contacts.create')">Ajouter : {{ $motCible }}</x-bouton>
                     @endif
                 </x-slot:action>
             </x-etat-vide>
@@ -83,7 +87,7 @@
             <div data-carte class="absolute inset-0 z-0 bg-creme-fonce"
                  data-donnees="{{ route('carte.donnees', $filtres) }}"
                  data-filtre="{{ $filtres ? '1' : '0' }}"
-                 role="application" aria-label="Carte de vos pharmacies"></div>
+                 role="application" aria-label="Carte de vos {{ $motCibles }}"></div>
 
             <x-controle-carte :zone="$libelleZone" :statut="$libelleStatut"
                               :proximite="route('carte.proximite', $filtres)"
@@ -117,7 +121,7 @@
 
             <x-bandeau-carte x-show="! choix && positionActive !== false && marqueurs === 0" x-cloak
                              :lien="route('carte')" libelle="Tout afficher">
-                Aucune pharmacie ne correspond à ce filtre
+                Aucun résultat pour ce filtre
             </x-bandeau-carte>
 
             @if ($nbSansPosition > 0)
@@ -126,7 +130,9 @@
                      jamais. Les deux précédents dépendent du JS pour exister. --}}
                 <x-bandeau-carte x-show="! choix && positionActive !== false && marqueurs !== 0"
                                  :lien="route('carte.sans-position')" libelle="Voir la liste">
-                    <b class="font-semibold">{{ $nbSansPosition }} {{ \Illuminate\Support\Str::plural('pharmacie', $nbSansPosition) }}</b> sans position
+                    {{-- Le nombre porte l'accord, pas un déterminant : « 3 hôpitaux »
+                         comme « 3 pharmacies » (Phase 11 §2.4). --}}
+                    <b class="font-semibold">{{ $nbSansPosition }} {{ $nbSansPosition > 1 ? $motCibles : $motCible }}</b> sans position
                 </x-bandeau-carte>
             @endif
         </div>
@@ -150,7 +156,7 @@
                 </div>
 
                 <p class="mt-3.5 text-sm text-taupe">
-                    Vous pouvez aussi consulter vos pharmacies dans
+                    Vous pouvez aussi consulter vos {{ $motCibles }} dans
                     <a href="{{ route('contacts.index') }}" class="font-semibold text-navy underline">la liste</a>.
                 </p>
             </div>

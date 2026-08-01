@@ -44,13 +44,13 @@ it('crée un modèle depuis « Mes modèles »', function () {
     actingAs($agent)->get(route('modeles.create'))
         ->assertOk()
         ->assertSee('{interlocuteur}')
-        ->assertSee('{pharmacie}')
+        ->assertSee('{etablissement}')
         ->assertSee('{moi}');
 
     actingAs($agent)->post(route('modeles.store'), [
         'nom' => 'Suivi après visite',
         'sujet' => 'Suite à notre rencontre',
-        'corps' => 'Bonjour {interlocuteur}, suite à mon passage à {pharmacie}.',
+        'corps' => 'Bonjour {interlocuteur}, suite à mon passage à {etablissement}.',
     ])->assertRedirect(route('modeles.index'));
 
     $modele = ModeleEmail::query()->firstOrFail();

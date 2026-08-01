@@ -128,10 +128,12 @@ it('un seul badge par carte : la relance en retard prime sur le statut', functio
 |--------------------------------------------------------------------------
 */
 
-it('affiche « aucune pharmacie » quand l\'agent n\'a aucun contact', function () {
+it('affiche un état vide nommant la cible quand l\'agent n\'a aucun contact', function () {
     actingAs(agentSeul())->get(route('contacts.index'))
         ->assertOk()
-        ->assertSee('Aucune pharmacie');
+        ->assertSee('Aucun contact')
+        // Le mot de l'entreprise, au pluriel : « vos » ne s'accorde pas en genre.
+        ->assertSee('pharmacies');
 });
 
 it('affiche l\'état vide de recherche en rappelant le terme cherché', function () {

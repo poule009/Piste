@@ -104,7 +104,7 @@ class EnregistrementCompteRendu
 
             if ($interlocuteur === null) {
                 throw ValidationException::withMessages([
-                    'interlocuteur_id' => 'Cette personne n\'appartient pas à cette pharmacie.',
+                    'interlocuteur_id' => 'Cette personne n\'appartient pas à cette fiche.',
                 ]);
             }
 

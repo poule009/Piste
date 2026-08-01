@@ -9,7 +9,7 @@
     Le nom, puis les premières lignes du corps sur deux lignes au plus : c'est
     l'aperçu qui permet de reconnaître un modèle, le nom seul ne suffit pas quand
     on en a cinq. Les variables sont montrées TELLES QU'ÉCRITES ({interlocuteur},
-    {pharmacie}) — c'est ici le texte source, pas un envoi ; elles ne seront
+    {etablissement}) — c'est ici le texte source, pas un envoi ; elles ne seront
     résolues qu'à la préparation d'un mail.
 
     Le slot `action` (facultatif) est rendu à droite : menu « ⋯ » de la liste.

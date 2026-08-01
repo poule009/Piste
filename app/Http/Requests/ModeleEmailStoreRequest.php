@@ -13,7 +13,7 @@ use Illuminate\Foundation\Http\FormRequest;
  * publier son modèle à toute l'entreprise — le cas « modèle d'entreprise » que
  * la Phase 2 réserve et que cette phase ne construit pas (§9).
  *
- * Les variables ({interlocuteur}, {pharmacie}, {moi}) ne sont pas validées :
+ * Les variables ({interlocuteur}, {etablissement}, {moi}) ne sont pas validées :
  * elles sont stockées TELLES QUELLES et résolues à la préparation du mail. Une
  * variable inconnue n'est pas une faute de saisie à refuser, c'est du texte
  * (§3.3).

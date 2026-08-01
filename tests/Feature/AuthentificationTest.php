@@ -22,6 +22,9 @@ use function Pest\Laravel\post;
 it('crée une entreprise et connecte le visiteur comme responsable', function () {
     $reponse = post(route('inscription.store'), [
         'entreprise' => 'BIMO-tech',
+        // Le vocabulaire de la cible est requis depuis la Phase 11.
+        'nom_cible_singulier' => 'pharmacie',
+        'nom_cible_pluriel' => 'pharmacies',
         'name' => 'Malick Sow',
         'email' => 'malick@bimo-tech.sn',
         'password' => 'motdepasse',
@@ -47,6 +50,8 @@ it("annule l'entreprise si la création du responsable échoue (transaction)", f
 
     post(route('inscription.store'), [
         'entreprise' => 'Nouvelle Boite',
+        'nom_cible_singulier' => 'pharmacie',
+        'nom_cible_pluriel' => 'pharmacies',
         'name' => 'Test',
         'email' => 'doublon@bimo.sn',
         'password' => 'motdepasse',
@@ -61,6 +66,8 @@ it('ignore un champ caché role/entreprise_id injecté à l’inscription', func
 
     post(route('inscription.store'), [
         'entreprise' => 'BIMO-tech',
+        'nom_cible_singulier' => 'pharmacie',
+        'nom_cible_pluriel' => 'pharmacies',
         'name' => 'Malick',
         'email' => 'malick@bimo-tech.sn',
         'password' => 'motdepasse',

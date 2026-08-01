@@ -81,7 +81,7 @@
         <div>
             <label for="il-email" class="mb-2 block text-sm font-semibold">Email</label>
             <input id="il-email" type="email" name="nouvel_interlocuteur[email]" value="{{ old('nouvel_interlocuteur.email') }}"
-                   placeholder="prenom@pharmacie.sn" autocapitalize="none" autocorrect="off" spellcheck="false"
+                   placeholder="prenom@exemple.sn" autocapitalize="none" autocorrect="off" spellcheck="false"
                    class="{{ $champBase }} font-mono {{ $errors->has('nouvel_interlocuteur.email') ? 'border-2 border-rouge' : 'border border-bord' }}">
             @error('nouvel_interlocuteur.email')
                 <p class="mt-2 text-sm font-medium text-rouge" role="alert">{{ $message }}</p>

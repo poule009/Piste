@@ -28,10 +28,10 @@
             <div x-show="menu" x-cloak x-on:click.outside="menu = false"
                  class="absolute right-0 top-12 z-20 w-60 overflow-hidden rounded-lg border border-bord bg-white text-navy shadow-[0_12px_32px_rgba(28,43,58,.16)]">
                 <a href="{{ route('contacts.edit', $contact) }}"
-                   class="flex min-h-tactile items-center px-5 py-3 text-base">Modifier la pharmacie</a>
+                   class="flex min-h-tactile items-center px-5 py-3 text-base">Modifier la fiche</a>
                 <button type="button" x-on:click="menu = false; confirmer = true"
                         class="flex min-h-tactile w-full items-center border-t border-sep px-5 py-3 text-left text-base font-medium text-rouge">
-                    Supprimer la pharmacie
+                    Supprimer la fiche
                 </button>
             </div>
         </div>
@@ -86,13 +86,18 @@
         </div>
 
         <div class="p-4">
-            {{-- Officine : les deux moyens d'atteindre la pharmacie — le téléphone
-                 tapable, et l'itinéraire quand elle est située. Chaque ligne
-                 n'apparaît que si l'information existe ; la section entière
-                 disparaît quand il n'y en a aucune. --}}
+            {{-- Les deux moyens d'atteindre l'établissement — le téléphone
+                 tapable, et l'itinéraire quand la position est connue. Chaque
+                 ligne n'apparaît que si l'information existe ; la section
+                 entière disparaît quand il n'y en a aucune.
+
+                 Le titre de section porte le mot de l'entreprise, seul : aucun
+                 déterminant ne peut donc s'y accorder (Phase 11 §2.4). Il
+                 remplace « Officine », qui était le mot du seul secteur
+                 pharmaceutique. --}}
             @if ($contact->telephone || $contact->lienItineraire())
                 <section class="mb-2.5">
-                    <p class="mb-2.5 mt-5 text-[13px] font-semibold uppercase tracking-wide text-taupe">Officine</p>
+                    <p class="mb-2.5 mt-5 text-[13px] font-semibold uppercase tracking-wide text-taupe">{{ $motCible }}</p>
                     <div class="overflow-hidden rounded-lg border border-bord bg-white">
                         @if ($contact->telephone)
                             <a href="tel:{{ $contact->telephone }}"
@@ -108,7 +113,7 @@
                         {{-- « Y aller » (Phase 7 §4.5) : Piste passe la destination
                              à l'application de navigation, il ne guide pas et ne
                              calcule aucun itinéraire. ABSENT — pas grisé — quand la
-                             pharmacie n'a pas de coordonnées (§7) : rien à
+                             fiche n'a pas de coordonnées (§7) : rien à
                              proposer, rien à afficher. --}}
                         @if ($lienItineraire = $contact->lienItineraire())
                             <a href="{{ $lienItineraire }}" target="_blank" rel="noopener"
@@ -205,7 +210,7 @@
         </div>
     </div>
 
-    {{-- Confirmation de suppression : nomme la pharmacie et ce qui disparaît (§3.7). --}}
+    {{-- Confirmation de suppression : nomme le contact et ce qui disparaît (§3.7). --}}
     <div x-show="confirmer" x-cloak x-on:click.self="confirmer = false"
          class="fixed inset-0 z-40 flex items-center bg-navy/45 p-6">
         <div class="w-full rounded-lg bg-creme p-6">

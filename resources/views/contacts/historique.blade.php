@@ -10,7 +10,7 @@
 
         @if ($interactions->total() === 0)
             <x-etat-vide titre="Aucune interaction">
-                L'historique de cette pharmacie est encore vide.
+                L'historique de cette fiche est encore vide.
             </x-etat-vide>
         @else
             <div class="rounded-lg border border-bord bg-white px-4 py-4">

@@ -10,6 +10,7 @@
         </svg>
     </x-slot:visuel>
 
-    Piste garde la trace de votre prospection : les pharmacies que vous suivez,
+    {{-- « les {mot} » : déterminant pluriel, invariable en genre (Phase 11 §2.4). --}}
+    Piste garde la trace de votre prospection : les {{ $motCibles }} que vous suivez,
     ce que vous vous êtes dit, et ce qu'il reste à faire.
 </x-ecran-presentation>

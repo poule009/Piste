@@ -95,10 +95,15 @@
                     </x-slot:action>
                 </x-etat-vide>
             @else
-                <x-etat-vide titre="Aucune pharmacie">
-                    Ajoutez la première depuis le terrain, quand vous y êtes. La position sera enregistrée automatiquement.
+                {{-- « Aucun contact » et non « Aucune {mot} » : le déterminant
+                     s'accorderait au mot configurable, dont Piste ignore le
+                     genre (Phase 11 §2.4). Le mot reste visible juste après, au
+                     pluriel — « vos » est invariable. --}}
+                <x-etat-vide titre="Aucun contact">
+                    Vos {{ $motCibles }} apparaîtront ici. Ajoutez la première fiche depuis le terrain,
+                    quand vous y êtes : la position sera enregistrée automatiquement.
                     <x-slot:action>
-                        <x-bouton variante="secondaire" :href="route('contacts.create')">Ajouter une pharmacie</x-bouton>
+                        <x-bouton variante="secondaire" :href="route('contacts.create')">Ajouter : {{ $motCible }}</x-bouton>
                     </x-slot:action>
                 </x-etat-vide>
             @endif
@@ -112,13 +117,16 @@
     {{-- FAB : seul élément amber plein de la phase (§9). --}}
     <a href="{{ route('contacts.create') }}"
        class="fixed bottom-20 right-5 z-30 flex h-16 w-16 items-center justify-center rounded-full bg-amber text-4xl leading-none text-white shadow-[0_8px_24px_rgba(28,43,58,.28)]"
-       aria-label="Ajouter une pharmacie">+</a>
+       aria-label="Ajouter : {{ $motCible }}">+</a>
 
     {{-- Bandeau d'annulation après suppression (§3.7), auto-masqué. --}}
     @if (session('contact_supprime_id'))
         <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 6000)"
              x-transition class="fixed inset-x-4 bottom-20 z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-md bg-navy px-4 py-3.5 text-white shadow-[0_8px_24px_rgba(0,0,0,.3)]">
-            <span class="text-[15px]">{{ session('contact_supprime_nom') }} supprimée</span>
+            {{-- « Fiche supprimée — Nom » et non « Nom supprimée » : le participe
+                 s'accordait au nom du contact, féminin par hasard tant qu'il
+                 s'agissait de pharmacies (Phase 11 §2.4). --}}
+            <span class="text-[15px]">Fiche supprimée — {{ session('contact_supprime_nom') }}</span>
             <form method="POST" action="{{ route('contacts.restore', session('contact_supprime_id')) }}">
                 @csrf
                 <button type="submit" class="flex min-h-tactile items-center px-1 text-[15px] font-semibold underline">Annuler</button>

@@ -21,7 +21,7 @@
 
             <div x-show="existe" x-cloak class="mb-5 -mt-2">
                 <x-alerte variante="neutre" titre="Cette adresse est déjà utilisée">
-                    Un autre contact utilise cette adresse. C'est normal si la même personne gère plusieurs officines.
+                    Un autre contact utilise cette adresse. C'est normal si la même personne gère plusieurs {{ $motCibles }}.
                 </x-alerte>
             </div>
 

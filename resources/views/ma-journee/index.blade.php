@@ -10,7 +10,7 @@
 
     Trois groupes dans un ordre fixe : les retards, les rendez-vous du jour
     classés par heure, puis les rappels sans heure. Un groupe vide ne s'affiche
-    pas du tout. Rien d'autre ici : ni les jours à venir, ni les pharmacies à
+    pas du tout. Rien d'autre ici : ni les jours à venir, ni les contacts à
     visiter, ni les contacts nouveaux.
 
     Les deux panneaux sont uniques pour tout l'écran et se remplissent à
@@ -42,7 +42,9 @@
             <x-slot:icone>
                 <x-icone-relance name="journee" class="h-9 w-9" />
             </x-slot:icone>
-            Aucune relance aujourd'hui. Ajoutez une pharmacie depuis le terrain quand vous y êtes.
+            {{-- Le mot au PLURIEL : « les » est invariable en genre, là où
+                 « une {mot} » s'accorderait (Phase 11 §2.4). --}}
+            Aucune relance aujourd'hui. Sur le terrain, ajoutez les {{ $motCibles }} que vous visitez.
         </x-etat-vide>
     @else
         <x-groupe-relances titre="En retard" :relances="$retards" ton="retard" />

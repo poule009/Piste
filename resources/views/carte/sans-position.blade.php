@@ -4,12 +4,12 @@
 
 @section('content')
 {{--
-    LES PHARMACIES QUE LA CARTE NE PEUT PAS PORTER (§4.7).
+    LES CONTACTS QUE LA CARTE NE PEUT PAS PORTER (§4.7).
 
     Sans coordonnées, pas de marqueur : c'est une limite de la carte, pas une
     faute de l'utilisateur, et sûrement pas une raison de les faire disparaître.
     Elles sont donc comptées sur la carte et listées ici, avec la même carte de
-    contact que la Phase 3 — c'est la même pharmacie, elle se lit pareil.
+    contact que la Phase 3 — c'est la même fiche, elle se lit pareil.
 
     Le rattrapage se fait fiche par fiche, quand le commercial y sera : la reprise
     de position de la Phase 3 capte le GPS sur place. Aucun bouton « corriger
@@ -24,17 +24,23 @@
 
     <div class="flex-1 p-4">
         @if ($contacts->isEmpty())
-            <x-etat-vide titre="Toutes vos pharmacies sont situées">
+            {{-- « Toutes » s'accorderait au mot configurable : le titre porte
+                 donc sur la FICHE, mot fixe (Phase 11 §2.4). --}}
+            <x-etat-vide titre="Aucune fiche sans position">
                 Chacune porte des coordonnées : elles apparaissent toutes sur la carte.
                 <x-slot:action>
                     <x-bouton variante="secondaire" :href="route('carte')">Revenir à la carte</x-bouton>
                 </x-slot:action>
             </x-etat-vide>
         @else
+            {{-- Le nombre en tête, puis le mot : rien ne s'accorde dessus. La
+                 suite de la phrase repart sur « ces fiches », dont le genre est
+                 connu — sans quoi « elles » et « situées » seraient des paris
+                 (Phase 11 §2.4). --}}
             <p class="mb-3.5 text-[15px] leading-relaxed text-taupe">
-                Ces {{ $contacts->count() }} {{ \Illuminate\Support\Str::plural('pharmacie', $contacts->count()) }}
-                n'ont pas de coordonnées et n'apparaissent donc pas sur la carte.
-                Ouvrez la fiche de l'une d'elles quand vous y serez : sa position s'enregistrera sur place.
+                {{ $contacts->count() }} {{ $contacts->count() > 1 ? $motCibles : $motCible }} sans coordonnées :
+                ces fiches n'apparaissent pas sur la carte.
+                Ouvrez-en une quand vous y serez, la position s'enregistrera sur place.
             </p>
 
             @foreach ($contacts as $contact)

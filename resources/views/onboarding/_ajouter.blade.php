@@ -4,7 +4,10 @@
     Le visuel reprend exactement le bouton flottant amber de l'écran Contacts,
     taille comprise : c'est ce rond-là qu'il faut reconnaître demain.
 
-    Mode téléphone : ni « sur le terrain », ni « devant la pharmacie » (§2.2).
+    Mode téléphone : ni « sur le terrain », ni « devant la porte » (§2.2).
+
+    Le mot de l'entreprise apparaît au PLURIEL, derrière « vos » : « une {mot} »
+    s'accorderait au genre, que Piste ne connaît pas (Phase 11 §2.4).
 --}}
 <x-ecran-presentation titre="Le bouton +">
     <x-slot:visuel>
@@ -13,11 +16,11 @@
     </x-slot:visuel>
 
     @if ($mode === \App\Enums\ModeTravail::Telephone)
-        En bas de la liste des contacts, il ajoute une pharmacie. Le nom suffit
-        pour commencer ; le reste se complète au fil des appels.
+        En bas de la liste de vos {{ $motCibles }}, il ajoute une fiche. Le nom
+        suffit pour commencer ; le reste se complète au fil des appels.
     @else
-        En bas de la liste des contacts, il ajoute une pharmacie — depuis le
-        terrain, devant la porte. Le nom suffit pour commencer ; le reste se
+        En bas de la liste de vos {{ $motCibles }}, il ajoute une fiche — depuis
+        le terrain, devant la porte. Le nom suffit pour commencer ; le reste se
         complète plus tard.
     @endif
 </x-ecran-presentation>

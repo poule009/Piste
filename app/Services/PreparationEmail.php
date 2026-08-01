@@ -29,9 +29,15 @@ class PreparationEmail
      * ce que l'écran d'édition d'un modèle propose : un seul endroit à faire
      * évoluer si une quatrième variable devait exister un jour.
      *
+     * `{etablissement}` et NON le mot configurable de l'entreprise (Phase 11
+     * §2.5) : une variable dont le nom changerait d'un compte à l'autre ferait
+     * qu'un modèle recopié ailleurs cesserait d'être résolu, sans que personne
+     * ne comprenne pourquoi. Le vocabulaire habille l'interface ; il ne touche
+     * pas au langage des modèles, qui reste universel.
+     *
      * @var list<string>
      */
-    public const VARIABLES = ['interlocuteur', 'pharmacie', 'moi'];
+    public const VARIABLES = ['interlocuteur', 'etablissement', 'moi'];
 
     /**
      * Valeurs des variables pour un envoi donné.
@@ -45,7 +51,7 @@ class PreparationEmail
     {
         return [
             'interlocuteur' => $interlocuteur?->nom,
-            'pharmacie' => $contact->nom,
+            'etablissement' => $contact->nom,
             'moi' => $moi->name,
         ];
     }
@@ -66,7 +72,7 @@ class PreparationEmail
      *
      * Le remplacement est fait en UN passage (preg_replace_callback) et non par
      * str_replace successifs : une valeur qui contiendrait elle-même « {moi} »
-     * — un nom de pharmacie facétieux — ne doit pas être re-remplacée au tour
+     * — un nom d'établissement facétieux — ne doit pas être re-remplacée au tour
      * suivant.
      *
      * @param  array<string, string|null>  $valeurs

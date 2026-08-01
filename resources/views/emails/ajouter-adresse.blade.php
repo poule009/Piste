@@ -26,7 +26,7 @@
 
         <x-champ name="email" type="email" mono autofocus
                  :label="'Email de '.$interlocuteur->nom"
-                 placeholder="prenom@pharmacie.sn"
+                 placeholder="prenom@exemple.sn"
                  hint="Elle sera enregistrée sur sa fiche pour la prochaine fois." />
 
         <x-bouton type="submit">Enregistrer et continuer</x-bouton>

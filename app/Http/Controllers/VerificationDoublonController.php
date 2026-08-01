@@ -43,7 +43,9 @@ class VerificationDoublonController extends Controller
 
             // Détails UNIQUEMENT pour mon propre contact.
             if ($resultat->etat === EtatDoublonTelephone::Mien) {
-                $reponse['pharmacie'] = $resultat->contact->nom;
+                // Clé « nom » et non « pharmacie » : la réponse ne parle plus le
+                // vocabulaire d'un secteur (Phase 11 §2.4).
+                $reponse['nom'] = $resultat->contact->nom;
                 $reponse['zone'] = $resultat->contact->zone;
                 $reponse['url'] = route('contacts.show', $resultat->contact);
             }

@@ -135,7 +135,7 @@ it('refuse une adresse mal formée sans rien enregistrer', function () {
     expect($moussa->refresh()->email)->toBeNull();
 });
 
-it('emmène créer un interlocuteur quand la pharmacie n\'en a aucun', function () {
+it('emmène créer un interlocuteur quand la fiche n\'en a aucun', function () {
     [$agent, $contact] = agentEtFiche();
 
     actingAs($agent)->get(route('emails.choix', $contact))
@@ -153,7 +153,7 @@ it('remplit le modèle et construit le mailto encodé', function () {
 
     $modele = ModeleEmail::factory()->for($agent, 'utilisateur')->create([
         'nom' => 'Suivi après visite',
-        'sujet' => 'Suite à notre rencontre — {pharmacie}',
+        'sujet' => 'Suite à notre rencontre — {etablissement}',
         'corps' => "Bonjour {interlocuteur},\n\nÀ bientôt,\n{moi}",
     ]);
 
@@ -229,12 +229,12 @@ it('ne prépare rien depuis la fiche d\'un collègue (404)', function () {
     actingAs($agent)->post(route('emails.consigner', $sienne))->assertNotFound();
 });
 
-it('ignore un interlocuteur d\'une autre pharmacie glissé dans l\'URL', function () {
+it('ignore un interlocuteur d\'un autre contact glissé dans l\'URL', function () {
     [$agent, $contact] = agentEtFiche();
 
     Interlocuteur::factory()->for($contact)->create(['nom' => 'Fatou Ndiaye', 'email' => 'fatou@sahel.sn']);
 
-    // Une personne d'une AUTRE pharmacie du même agent.
+    // Une personne d'un AUTRE contact du même agent.
     $ailleurs = Interlocuteur::factory()
         ->for(Contact::factory()->for($agent, 'utilisateur')->create())
         ->create(['nom' => 'Awa Sow', 'email' => 'awa@ailleurs.sn']);

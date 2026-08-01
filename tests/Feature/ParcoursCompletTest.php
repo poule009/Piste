@@ -52,7 +52,7 @@ it('déroule une journée entière, de la connexion à l\'email de suivi', funct
     // Un modèle d'email personnel, préparé un soir de la semaine précédente.
     $modele = ModeleEmail::factory()->for($commercial, 'utilisateur')->create([
         'nom' => 'Suite de visite',
-        'sujet' => 'Notre échange, {pharmacie}',
+        'sujet' => 'Notre échange, {etablissement}',
         'corps' => "Bonjour {interlocuteur},\n\nMerci pour votre accueil.\n\n{moi}",
     ]);
 
@@ -184,7 +184,7 @@ it('déroule une journée entière, de la connexion à l\'email de suivi', funct
         // Le lien prêt à ouvrir : l'adresse en clair après « mailto: », le sujet
         // et le corps encodés en paramètres.
         ->assertSee('mailto:dr.fall@pharmacie.test?', escape: false)
-        ->assertDontSee('{pharmacie}')
+        ->assertDontSee('{etablissement}')
         ->assertDontSee('{interlocuteur}')
         ->assertDontSee('{moi}');
 

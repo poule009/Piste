@@ -24,6 +24,13 @@ class InscriptionEntrepriseRequest extends FormRequest
     {
         return [
             'entreprise' => ['required', 'string', 'min:2', 'max:120'],
+
+            // Le vocabulaire de la cible (Phase 11 §5). Requis, et SANS valeur
+            // par défaut proposée : un mot générique glissé en douce passerait
+            // inaperçu et s'afficherait ensuite sur tous les écrans.
+            'nom_cible_singulier' => ['required', 'string', 'min:2', 'max:60'],
+            'nom_cible_pluriel' => ['required', 'string', 'min:2', 'max:60'],
+
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:190', Rule::unique(User::class, 'email')],
             // Pas d'exigence de majuscule/chiffre : saisie au pouce sur mobile.
@@ -38,6 +45,8 @@ class InscriptionEntrepriseRequest extends FormRequest
     {
         return [
             'entreprise' => "nom de l'entreprise",
+            'nom_cible_singulier' => 'mot au singulier',
+            'nom_cible_pluriel' => 'mot au pluriel',
             'name' => 'nom',
         ];
     }

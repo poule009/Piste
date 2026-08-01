@@ -1,9 +1,9 @@
 @extends('layouts.invite')
 
-@section('title', 'Modifier la pharmacie')
+@section('title', 'Modifier la fiche')
 
 @section('content')
-    <x-entete titre="Modifier la pharmacie" :retour="route('contacts.show', $contact)" petit />
+    <x-entete titre="Modifier la fiche" :retour="route('contacts.show', $contact)" petit />
 
     <div class="flex-1 px-6 py-6"
          x-data="editionContact({
@@ -16,10 +16,13 @@
             @csrf
             @method('PATCH')
 
-            <x-champ name="nom" label="Nom de la pharmacie" :value="$contact->nom" />
+            {{-- Mêmes libellés qu'à la création, et pour la même raison : le
+                 tiret évite tout déterminant devant le mot configurable
+                 (Phase 11 §2.4). --}}
+            <x-champ name="nom" :label="'Nom — '.$motCible" :value="$contact->nom" />
             <x-champ name="zone" label="Zone" :value="$contact->zone" />
 
-            <x-champ name="telephone" label="Téléphone de l'officine" type="tel" mono
+            <x-champ name="telephone" :label="'Téléphone — '.$motCible" type="tel" mono
                      inputmode="tel" :value="$contact->telephone"
                      x-on:blur="verifierTelephone($event.target.value)" />
 
@@ -77,12 +80,12 @@
             </form>
         </div>
 
-        {{-- Suppression : bouton destructif + confirmation nommant la pharmacie et
+        {{-- Suppression : bouton destructif + confirmation nommant le contact et
              annonçant ce qui disparaît (§3.7). --}}
         <div class="mt-8">
             <button type="button" x-on:click="confirmer = true"
                     class="flex h-14 w-full items-center justify-center rounded-md border border-rouge bg-white px-4 text-base font-semibold text-rouge">
-                Supprimer cette pharmacie
+                Supprimer cette fiche
             </button>
         </div>
 

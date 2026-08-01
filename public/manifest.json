@@ -1,7 +1,7 @@
 {
     "name": "Piste — suivi de prospection",
     "short_name": "Piste",
-    "description": "Le suivi de prospection des pharmacies : les relances du jour, les comptes-rendus de visite et d'appel.",
+    "description": "Le suivi de votre prospection : les relances du jour, les comptes-rendus de visite et d'appel.",
     "lang": "fr",
     "dir": "ltr",
     "start_url": "/",

@@ -38,6 +38,10 @@ class InscriptionEntrepriseController extends Controller
                 'nom' => $request->validated('entreprise'),
                 // email de contact de l'entreprise = email du responsable au départ
                 'email' => $request->validated('email'),
+                // Le vocabulaire de la cible, saisi ici une fois pour toutes et
+                // modifiable ensuite depuis les réglages (Phase 11 §2.3).
+                'nom_cible_singulier' => $request->validated('nom_cible_singulier'),
+                'nom_cible_pluriel' => $request->validated('nom_cible_pluriel'),
             ]);
 
             // role et entreprise_id sont affectés EXPLICITEMENT, hors mass

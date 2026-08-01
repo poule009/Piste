@@ -26,7 +26,7 @@
 
 <div x-show="{{ $etat }}" x-cloak x-transition
      class="absolute inset-x-3 bottom-3 z-10 rounded-lg border border-bord bg-white p-4 shadow-[0_8px_28px_rgba(28,43,58,.28)]"
-     role="dialog" aria-label="Pharmacie choisie">
+     role="dialog" aria-label="Contact choisi">
     <template x-if="{{ $etat }}">
         <div>
             <div class="flex items-start justify-between gap-2.5">

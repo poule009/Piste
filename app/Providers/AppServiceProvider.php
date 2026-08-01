@@ -2,8 +2,11 @@
 
 namespace App\Providers;
 
+use App\Models\Entreprise;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -33,6 +36,33 @@ class AppServiceProvider extends ServiceProvider
             return route('mot-de-passe.reinitialiser', [
                 'token' => $token,
                 'email' => $notifiable->getEmailForPasswordReset(),
+            ]);
+        });
+
+        $this->partagerLeVocabulaire();
+    }
+
+    /**
+     * Met le mot de la cible à la disposition de TOUTES les vues (Phase 11 §3).
+     *
+     * `$motCible` / `$motCibles` plutôt que `$cible` / `$cibles` : un composant
+     * de la Phase 6 (`x-rappel-variables`) porte déjà une prop nommée `cible`,
+     * et un composer qui écrase la donnée d'un composant casserait l'insertion
+     * des variables sans rien dire.
+     *
+     * Résolu à CHAQUE rendu, jamais mis en cache : le responsable peut changer
+     * le mot depuis les réglages, et l'écran suivant doit le montrer. Les écrans
+     * visiteur (connexion, inscription) n'ont pas d'entreprise : ils reçoivent
+     * le repli, qu'ils n'affichent de toute façon nulle part.
+     */
+    private function partagerLeVocabulaire(): void
+    {
+        View::composer('*', function ($vue): void {
+            $entreprise = Auth::user()?->entreprise;
+
+            $vue->with([
+                'motCible' => $entreprise?->cible() ?? Entreprise::CIBLE_DE_REPLI,
+                'motCibles' => $entreprise?->cible(pluriel: true) ?? Entreprise::CIBLE_DE_REPLI_PLURIEL,
             ]);
         });
     }

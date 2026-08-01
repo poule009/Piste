@@ -69,6 +69,10 @@ class DemoSeeder extends Seeder
         $entreprise = Entreprise::factory()->create([
             'nom' => 'BIMO-tech',
             'email' => 'contact@bimo-tech.sn',
+            // Explicite, même si c'est le défaut de la factory : le vocabulaire
+            // est ce que la démo doit montrer en premier (Phase 11).
+            'nom_cible_singulier' => 'pharmacie',
+            'nom_cible_pluriel' => 'pharmacies',
         ]);
 
         $resp = $this->creerUtilisateur($entreprise, 'Malick Sow', 'malick@bimo-tech.sn', RoleUtilisateur::Responsable, ModeTravail::Mixte);
@@ -81,7 +85,7 @@ class DemoSeeder extends Seeder
         // Un modèle d'entreprise, imposé à tous (utilisateur_id nul).
         ModeleEmail::factory()->dEntreprise($entreprise)->create([
             'nom' => 'Signature officielle',
-            'sujet' => 'BIMO-tech — {{pharmacie}}',
+            'sujet' => 'BIMO-tech — {{etablissement}}',
         ]);
 
         // === CAS RICHE : six mois d'historique + 3 interlocuteurs + email + relance en retard ===

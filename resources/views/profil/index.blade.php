@@ -75,6 +75,18 @@
             </a>
 
             @if ($utilisateur->estResponsable())
+                {{-- Le vocabulaire engage l'entreprise entière, pas son auteur :
+                     il vit donc avec « Mon équipe », derrière le rôle
+                     Responsable (Phase 11 §2.3). --}}
+                <a href="{{ route('entreprise.reglages') }}"
+                   class="flex min-h-tactile items-center justify-between border-t border-sep px-5 py-3 text-base">
+                    <span>Réglages de l'entreprise</span>
+                    <span class="flex items-center gap-2 text-taupe-clair">
+                        <span class="text-[15px]">{{ $utilisateur->entreprise->cible(pluriel: true) }}</span>
+                        <span class="text-xl">&rsaquo;</span>
+                    </span>
+                </a>
+
                 <a href="{{ route('equipe.index') }}"
                    class="flex min-h-tactile items-center justify-between border-t border-sep px-5 py-3 text-base">
                     <span>Mon équipe</span>

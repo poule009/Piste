@@ -36,7 +36,7 @@ it('résout les trois variables dans le sujet comme dans le corps', function () 
 
     $valeurs = $this->service->valeurs($contact, $interlocuteur, $agent);
 
-    expect($this->service->resoudre('Suite à notre rencontre — {pharmacie}', $valeurs))
+    expect($this->service->resoudre('Suite à notre rencontre — {etablissement}', $valeurs))
         ->toBe('Suite à notre rencontre — Pharmacie Sahel')
         ->and($this->service->resoudre("Bonjour {interlocuteur},\n\nÀ bientôt,\n{moi}", $valeurs))
         ->toBe("Bonjour Fatou Ndiaye,\n\nÀ bientôt,\nKóli Diagne");
@@ -49,7 +49,7 @@ it('laisse une variable INCONNUE telle quelle', function () {
 
     // {devis} n'est pas une variable du produit : c'est du texte que
     // l'utilisateur assume, pas un morceau à manger en silence.
-    expect($this->service->resoudre('Le {devis} pour {pharmacie}', $valeurs))
+    expect($this->service->resoudre('Le {devis} pour {etablissement}', $valeurs))
         ->toBe('Le {devis} pour Pharmacie Sahel');
 });
 
@@ -59,7 +59,7 @@ it('laisse VISIBLE une variable connue mais sans valeur, sans bloquer', function
     // Cas rare : on écrit à une adresse sans que la personne porte un nom.
     $valeurs = $this->service->valeurs($contact, null, $agent);
 
-    $resolu = $this->service->resoudre('Bonjour {interlocuteur}, pour {pharmacie}', $valeurs);
+    $resolu = $this->service->resoudre('Bonjour {interlocuteur}, pour {etablissement}', $valeurs);
 
     expect($resolu)->toBe('Bonjour {interlocuteur}, pour Pharmacie Sahel')
         // Surtout PAS « Bonjour , » : le blanc silencieux partirait tel quel.
@@ -70,8 +70,8 @@ it('laisse VISIBLE une variable connue mais sans valeur, sans bloquer', function
 it('ne signale comme blanc que les variables du produit', function () {
     // {devis} reste dans le texte mais n'est pas un blanc à combler : une aide
     // qui crie à tout bout de champ finit ignorée le jour où elle a raison.
-    expect($this->service->variablesNonResolues('Le {devis} pour {pharmacie}')->all())
-        ->toBe(['{pharmacie}']);
+    expect($this->service->variablesNonResolues('Le {devis} pour {etablissement}')->all())
+        ->toBe(['{etablissement}']);
 });
 
 it('ne re-remplace pas une valeur qui contiendrait elle-même une variable', function () {
@@ -80,8 +80,8 @@ it('ne re-remplace pas une valeur qui contiendrait elle-même une variable', fun
 
     $valeurs = $this->service->valeurs($contact, $interlocuteur, $agent);
 
-    // Un seul passage : le {moi} venu du NOM de la pharmacie n'est pas rerésolu.
-    expect($this->service->resoudre('Pour {pharmacie}', $valeurs))
+    // Un seul passage : le {moi} venu du NOM du contact n'est pas rerésolu.
+    expect($this->service->resoudre('Pour {etablissement}', $valeurs))
         ->toBe('Pour Pharmacie {moi}');
 });
 
@@ -114,5 +114,5 @@ it('ne bloque pas sur un corps très long', function () {
 });
 
 it('n\'expose que trois variables', function () {
-    expect(PreparationEmail::VARIABLES)->toBe(['interlocuteur', 'pharmacie', 'moi']);
+    expect(PreparationEmail::VARIABLES)->toBe(['interlocuteur', 'etablissement', 'moi']);
 });

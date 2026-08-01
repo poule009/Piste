@@ -1,6 +1,9 @@
 @extends('layouts.invite')
 
-@section('title', 'Nouvelle pharmacie')
+{{-- « Nouveau contact » et non « Nouvelle {mot} » : l'adjectif s'accorderait au
+     mot configurable, dont le genre n'est pas connu (Phase 11 §2.4). Le mot
+     réapparaît sur le libellé du champ « Nom », où rien ne s'accorde. --}}
+@section('title', 'Nouveau contact')
 
 @php
     $mode = auth()->user()->mode_travail;
@@ -23,7 +26,7 @@
 @endphp
 
 @section('content')
-    <x-entete titre="Nouvelle pharmacie" :retour="route('contacts.index')" petit />
+    <x-entete titre="Nouveau contact" :retour="route('contacts.index')" petit />
 
     <div class="flex-1 px-6 py-6"
          x-data="creationContact({
@@ -65,7 +68,10 @@
             <input type="hidden" name="latitude" x-bind:value="latitude">
             <input type="hidden" name="longitude" x-bind:value="longitude">
 
-            <x-champ name="nom" label="Nom de la pharmacie" placeholder="Ex. Pharmacie Sahel" autofocus />
+            {{-- « Nom — {mot} » : le tiret remplace « de la », qui s'accorderait.
+                 L'exemple reprend le mot de l'entreprise pour rester parlant. --}}
+            <x-champ name="nom" :label="'Nom — '.$motCible"
+                     :placeholder="'Ex. '.\Illuminate\Support\Str::ucfirst($motCible).' Sahel'" autofocus />
 
             <x-champ name="zone" label="Zone" placeholder="Ex. Mermoz" list="zones-connues"
                      hint="Réutilisez une zone existante pour que le filtre reste fiable." />
@@ -75,7 +81,11 @@
                 @endforeach
             </datalist>
 
-            <x-champ name="telephone" label="Téléphone de l'officine" type="tel" mono
+            {{-- « officine » était le mot du secteur pharmaceutique : il désigne
+                 ici le téléphone de l'établissement, par opposition à celui d'un
+                 interlocuteur. Le tiret évite « de l'», qui s'élide ou non selon
+                 le mot (Phase 11 §2.4). --}}
+            <x-champ name="telephone" :label="'Téléphone — '.$motCible" type="tel" mono
                      inputmode="tel" placeholder="+221 33 000 00 00"
                      x-on:blur="verifierTelephone($event.target.value)" />
 
@@ -83,7 +93,7 @@
                  aucun détail (§7). --}}
             <div x-show="doublon && doublon.etat === 'mien'" x-cloak class="mb-5 -mt-2">
                 <x-alerte variante="neutre" titre="Vous suivez déjà ce contact">
-                    <span x-text="doublon && doublon.zone ? doublon.pharmacie + ', à ' + doublon.zone + '.' : (doublon ? doublon.pharmacie + '.' : '')"></span>
+                    <span x-text="doublon && doublon.zone ? doublon.nom + ', à ' + doublon.zone + '.' : (doublon ? doublon.nom + '.' : '')"></span>
                     Ouvrez sa fiche pour y ajouter votre compte-rendu.
                 </x-alerte>
                 <a x-bind:href="doublon ? doublon.url : '#'"

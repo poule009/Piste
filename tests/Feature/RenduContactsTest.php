@@ -30,9 +30,9 @@ it('affiche la liste, la création, la fiche, l\'édition et l\'historique', fun
     [$agent, $contact] = agentEtContactRiche();
 
     actingAs($agent)->get(route('contacts.index'))->assertOk();
-    actingAs($agent)->get(route('contacts.create'))->assertOk()->assertSee('Nouvelle pharmacie');
+    actingAs($agent)->get(route('contacts.create'))->assertOk()->assertSee('Nouveau contact');
     actingAs($agent)->get(route('contacts.show', $contact))->assertOk();
-    actingAs($agent)->get(route('contacts.edit', $contact))->assertOk()->assertSee('Modifier la pharmacie');
+    actingAs($agent)->get(route('contacts.edit', $contact))->assertOk()->assertSee('Modifier la fiche');
     actingAs($agent)->get(route('contacts.historique', $contact))->assertOk()->assertSee('Historique');
 });
 

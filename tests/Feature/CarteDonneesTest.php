@@ -188,12 +188,12 @@ it('ne propose en filtre que les zones de ses propres pharmacies', function () {
 |--------------------------------------------------------------------------
 */
 
-it('accueille le commercial qui n\'a aucune pharmacie située', function () {
+it('accueille le commercial dont rien n\'est situé', function () {
     $agent = agentTerrain();
 
     actingAs($agent)->get(route('carte'))
         ->assertOk()
-        ->assertSee('Aucune pharmacie située')
+        ->assertSee('Aucune position enregistrée')
         // On renvoie là où ça se répare : le terrain.
         ->assertSee(route('contacts.create'));
 });
@@ -204,7 +204,7 @@ it('renvoie vers la liste sans position quand aucune n\'est située mais que d\'
 
     actingAs($agent)->get(route('carte'))
         ->assertOk()
-        ->assertSee('Aucune pharmacie située')
+        ->assertSee('Aucune position enregistrée')
         ->assertSee(route('carte.sans-position'));
 });
 
