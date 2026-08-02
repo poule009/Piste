@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AgentController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\InscriptionEntrepriseController;
 use App\Http\Controllers\Auth\NewPasswordController;
@@ -9,6 +10,8 @@ use App\Http\Controllers\CompteRenduController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ContactHistoriqueController;
 use App\Http\Controllers\ContactPositionController;
+use App\Http\Controllers\ContactRestaurationController;
+use App\Http\Controllers\DoublonFusionController;
 use App\Http\Controllers\EmailController;
 use App\Http\Controllers\EntrepriseReglagesController;
 use App\Http\Controllers\EquipeController;
@@ -20,7 +23,9 @@ use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\ProfilMotDePasseController;
 use App\Http\Controllers\ProximiteController;
+use App\Http\Controllers\ReassignationController;
 use App\Http\Controllers\RelanceDirecteController;
+use App\Http\Controllers\TableauDeBordController;
 use App\Http\Controllers\TacheController;
 use App\Http\Controllers\VerificationDoublonController;
 use Illuminate\Support\Facades\Route;
@@ -254,5 +259,78 @@ Route::middleware('auth')->group(function () {
 
         Route::post('/equipe/{utilisateur}/reinitialiser', [EquipeController::class, 'reinitialiser'])
             ->name('equipe.reinitialiser');
+
+        /*
+        |------------------------------------------------------------------
+        | Espace Responsable — Phase 8
+        |
+        | Le MODE PILOTAGE (§0.1) : nav verticale, pensé desktop, atteint
+        | depuis le Profil et quitté par « Retour à mes pistes ». Un seul
+        | compte, deux façons de l'utiliser — le responsable garde par
+        | ailleurs tous ses droits d'agent (§0), et les écrans du mode
+        | terrain ci-dessus restent les siens, inchangés.
+        |
+        | Un agent qui atteint l'une de ces routes reçoit un 403 : le droit
+        | existe dans l'application, mais pas pour son rôle. C'est distinct
+        | du 404 de l'isolation entre entreprises et entre agents, où l'on ne
+        | doit pas même confirmer que la donnée existe (§4).
+        |
+        | Comme partout, paramètres numériques verrouillés et résolus À LA
+        | MAIN dans les contrôleurs : le middleware vérifie le RÔLE, jamais
+        | l'entreprise. C'est la requête scopée qui dit « chez qui ».
+        |------------------------------------------------------------------
+        */
+        Route::get('/responsable', [TableauDeBordController::class, 'index'])
+            ->name('responsable.tableau-de-bord');
+
+        Route::get('/responsable/agents', [AgentController::class, 'index'])
+            ->name('responsable.agents.index');
+        Route::get('/responsable/agents/{utilisateur}/modifier', [AgentController::class, 'edit'])
+            ->whereNumber('utilisateur')->name('responsable.agents.edit');
+        Route::patch('/responsable/agents/{utilisateur}', [AgentController::class, 'update'])
+            ->whereNumber('utilisateur')->name('responsable.agents.update');
+        Route::post('/responsable/agents/{utilisateur}/reinitialiser-mot-de-passe', [AgentController::class, 'reinitialiser'])
+            ->whereNumber('utilisateur')->name('responsable.agents.reset');
+
+        // Deux routes pour UN geste (§2.3) : l'écran de répartition, puis la
+        // désactivation elle-même. Elles sont indissociables — tant que des
+        // fiches actives restent sans destinataire, la seconde refuse.
+        Route::get('/responsable/agents/{utilisateur}/desactiver', [AgentController::class, 'confirmerDesactivation'])
+            ->whereNumber('utilisateur')->name('responsable.agents.desactiver.confirmer');
+        Route::post('/responsable/agents/{utilisateur}/desactiver', [AgentController::class, 'desactiver'])
+            ->whereNumber('utilisateur')->name('responsable.agents.desactiver');
+
+        // « Tous les contacts » du mode pilotage : la vue globale de l'équipe,
+        // distincte de /contacts, la liste de prospection du responsable
+        // lui-même (§0.1). Voir l'en-tête de [[ReassignationController]] pour
+        // ce qui justifie deux écrans sur des données qui se recoupent.
+        Route::get('/responsable/contacts', [ReassignationController::class, 'index'])
+            ->name('responsable.contacts');
+
+        Route::get('/responsable/contacts-supprimes', [ContactRestaurationController::class, 'index'])
+            ->name('responsable.contacts-supprimes');
+        Route::post('/responsable/contacts-supprimes/{contact}/restaurer', [ContactRestaurationController::class, 'restaurer'])
+            ->whereNumber('contact')->name('responsable.contacts-supprimes.restaurer');
+
+        Route::get('/responsable/doublons', [DoublonFusionController::class, 'index'])
+            ->name('responsable.doublons');
+        Route::post('/responsable/doublons/fusionner', [DoublonFusionController::class, 'fusionner'])
+            ->name('responsable.doublons.fusionner');
+
+        /*
+        |------------------------------------------------------------------
+        | Réassignation — les deux points d'entrée (§2.4)
+        |
+        | Hors du préfixe /responsable, et volontairement : la première agit
+        | sur une fiche, depuis la fiche, dans le mode terrain. C'est le rôle
+        | qui la réserve au responsable, pas l'URL. Le troisième chemin — la
+        | désactivation groupée — n'a pas de route à lui : il aboutit au même
+        | service, depuis `responsable.agents.desactiver`.
+        |------------------------------------------------------------------
+        */
+        Route::patch('/contacts/{contact}/proprietaire', [ReassignationController::class, 'unContact'])
+            ->whereNumber('contact')->name('contacts.reassigner');
+        Route::post('/contacts/reassigner-lot', [ReassignationController::class, 'lot'])
+            ->name('contacts.reassigner-lot');
     });
 });

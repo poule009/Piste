@@ -3,8 +3,11 @@
 namespace App\Providers;
 
 use App\Models\Entreprise;
+use App\Models\User;
+use App\Policies\AgentPolicy;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -38,6 +41,13 @@ class AppServiceProvider extends ServiceProvider
                 'email' => $notifiable->getEmailForPasswordReset(),
             ]);
         });
+
+        // AgentPolicy porte les droits sur le COMPTE d'un membre (Phase 8 §2.2,
+        // §2.3). Elle doit être déclarée à la main : la découverte automatique
+        // chercherait une classe nommée UserPolicy, et le nom AgentPolicy dit
+        // mieux ce qu'elle garde — la gestion d'un agent par son responsable, pas
+        // les droits d'un utilisateur sur lui-même.
+        Gate::policy(User::class, AgentPolicy::class);
 
         $this->partagerLeVocabulaire();
     }

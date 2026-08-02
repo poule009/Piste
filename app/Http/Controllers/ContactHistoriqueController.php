@@ -25,6 +25,10 @@ class ContactHistoriqueController extends Controller
         $this->authorize('view', $contact);
 
         $interactions = $contact->interactions()
+            // Origine des lignes reprises par une fusion (Phase 8 §2.6), chargée
+            // en eager loading : sans elle, vingt lignes fusionnées feraient
+            // vingt requêtes pour afficher vingt mentions.
+            ->with('fusionneDepuis:id,nom')
             ->orderByDesc('date_evenement')
             ->paginate(self::PAR_PAGE)
             ->withQueryString();

@@ -3,7 +3,9 @@
 CRM de prospection commerciale, utilisé sur le terrain par des agents
 commerciaux depuis leur téléphone.
 
-- **Mobile-first strict** — largeur de référence 375px, aucun écran conçu en desktop.
+- **Mobile-first** — largeur de référence 375px. Une seule exception, l'**espace
+  responsable** (mode pilotage) : nav verticale, pensé pour un grand écran, avec repli
+  mobile. Voir « Deux modes, un seul compte » plus bas.
 - **Monolithique** — Laravel 12 + Blade + Alpine.js, pas d'API séparée ni de framework front.
 - **Multi-tenant** — chaque entreprise cliente est isolée ; toutes les tables métier
   portent un `entreprise_id`, filtré automatiquement par un global scope Eloquent.
@@ -95,6 +97,45 @@ la directive `@theme` de Tailwind v4 (pas de `tailwind.config.js` en v4).
   chargées depuis Google Fonts.
 - **Tactile** : `min-h-tactile` = 48px, hauteur minimale de tout élément touchable.
 - **Rayons** : `rounded-md` = 12px, `rounded-lg` = 16px.
+
+## Deux modes, un seul compte
+
+Un responsable n'a **jamais deux comptes** : il a un compte, et deux façons de s'en servir.
+
+| | Mode terrain | Mode pilotage |
+|---|---|---|
+| Qui | tout le monde | responsable seulement |
+| Navigation | barre du bas, 4 entrées | nav verticale (`layouts/pilotage`) |
+| Écran de référence | téléphone (375px) | grand écran, repli mobile |
+| Entrée | l'application par défaut | Profil → « Espace Responsable » |
+| Sortie | — | « Retour à mes pistes » |
+
+**Les deux navigations ne se mélangent jamais.** La nav verticale ne contient ni
+« Ma journée », ni « Carte », ni la liste personnelle de contacts du responsable —
+uniquement le tableau de bord, les agents, la vue globale des contacts (celle de la
+réassignation par lot, distincte de la liste de prospection), les contacts supprimés
+et les doublons.
+
+Le rôle **ajoute** des droits, il n'en retire aucun : un responsable prospecte comme
+n'importe quel agent, avec les mêmes écrans.
+
+### Points de vérité uniques de l'espace responsable
+
+- [`Reassignation`](app/Services/Reassignation.php) — le seul endroit où une fiche
+  change de main. Les trois chemins (fiche, lot, désactivation groupée) y passent :
+  le propriétaire change, **les relances ouvertes suivent**, l'historique jamais.
+- [`DesactivationAgent`](app/Services/DesactivationAgent.php) — réassignation et
+  fermeture du compte dans une seule transaction. Aucun contact ne reste sans
+  propriétaire actif.
+- [`FusionDeContacts`](app/Services/FusionDeContacts.php) — historique, interlocuteurs
+  et tâches des deux fiches conservés ; les lignes reprises portent leur origine.
+- [`DetectionDoublons`](app/Services/DetectionDoublons.php) — **suggère** sur nom
+  proche + zone proche. N'écrit rien, ne décide rien.
+- [`AgentActifDeLEntreprise`](app/Rules/AgentActifDeLEntreprise.php) — la définition
+  unique de « quelqu'un à qui l'on peut confier une fiche ».
+
+Réglages : `piste.fenetre_activite_jours` (fenêtre du classement) et `piste.doublons.*`
+(seuils de suggestion) dans [`config/piste.php`](config/piste.php).
 
 ## Multi-tenant
 

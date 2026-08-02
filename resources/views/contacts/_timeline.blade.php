@@ -22,6 +22,16 @@
             <p class="text-[15px] leading-snug">
                 <b class="font-semibold">{{ $interaction->type->libelle() }}</b>@if (filled($interaction->note)) — {{ $interaction->note }}@endif
             </p>
+
+            {{-- Ligne reprise d'une fiche absorbée par une fusion (Phase 8 §2.6).
+                 « Conservé, jamais mélangé silencieusement » : l'origine est dite,
+                 sinon cette visite semblerait avoir eu lieu sur cette fiche-ci —
+                 ce qui est faux, et invérifiable une fois la mention perdue. --}}
+            @if ($interaction->provientDUneFusion())
+                <p class="mt-1 text-[13px] italic text-taupe-clair">
+                    Fusionné depuis {{ $interaction->fusionneDepuis?->nom ?? 'une fiche supprimée' }}
+                </p>
+            @endif
         </div>
 
         @if ($actions ?? false)

@@ -179,6 +179,56 @@
                 </div>
             </section>
 
+            {{-- ================= Propriétaire =================
+
+                 Réservé au responsable (Phase 8 §2.4) : un agent ne peut ni se
+                 défaire d'une fiche, ni s'en attribuer une. La section entière
+                 est absente pour lui — pas grisée, pas masquée en CSS.
+
+                 Les relances OUVERTES suivent la fiche ; l'historique garde son
+                 auteur d'origine. C'est écrit sous le champ, parce que c'est la
+                 question que le responsable se pose au moment de cliquer. --}}
+            @if ($agentsPourReassignation !== null)
+                <section class="mb-2.5">
+                    <p class="mb-2.5 mt-5 text-[13px] font-semibold uppercase tracking-wide text-taupe">Propriétaire</p>
+                    <div class="rounded-lg border border-bord bg-white px-4 py-4">
+                        @if (session('status') === 'contact-reassigne')
+                            <x-alerte variante="succes" class="mb-3.5">
+                                Cette fiche est maintenant suivie par {{ session('reassigne_vers') }}.
+                            </x-alerte>
+                        @endif
+
+                        <form method="POST" action="{{ route('contacts.reassigner', $contact) }}"
+                              class="flex flex-wrap items-center gap-2.5">
+                            @csrf
+                            @method('PATCH')
+                            <select name="proprietaire_id"
+                                    class="h-12 min-w-0 flex-1 rounded-md border border-bord bg-white px-3 text-base
+                                           outline-none focus:outline-2 focus:-outline-offset-2 focus:outline-navy">
+                                @foreach ($agentsPourReassignation as $agent)
+                                    <option value="{{ $agent->id }}" @selected($contact->utilisateur_id === $agent->id)>
+                                        {{ $agent->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <button type="submit"
+                                    class="flex h-12 shrink-0 items-center rounded-md border border-bord bg-white px-4 text-[15px] font-semibold text-navy">
+                                Confier
+                            </button>
+                        </form>
+
+                        @error('proprietaire_id')
+                            <p class="mt-2 text-sm font-medium text-rouge">{{ $message }}</p>
+                        @enderror
+
+                        <p class="mt-3 text-sm text-taupe">
+                            Les relances ouvertes suivront le nouveau propriétaire.
+                            L'historique garde l'auteur de chaque ligne.
+                        </p>
+                    </div>
+                </section>
+            @endif
+
             {{-- Historique : cinq dernières lignes + lien vers le reste --}}
             <section class="mb-2.5">
                 <p class="mb-2.5 mt-5 text-[13px] font-semibold uppercase tracking-wide text-taupe">Historique</p>

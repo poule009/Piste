@@ -35,9 +35,46 @@ class ContactPolicy
         return $this->possede($user, $contact);
     }
 
+    /**
+     * Restaurer une fiche supprimée.
+     *
+     * Couvre les DEUX chemins, et il n'en faut pas un troisième : le bandeau
+     * « Annuler » de la liste (Phase 3), où le propriétaire rattrape sa propre
+     * suppression, et l'écran des contacts supprimés (Phase 8 §2.5), réservé au
+     * responsable par le middleware de route. La règle est la même — même
+     * entreprise, et responsable ou propriétaire ; c'est le point d'entrée qui
+     * diffère, pas le droit.
+     */
     public function restore(User $user, Contact $contact): bool
     {
         return $this->possede($user, $contact);
+    }
+
+    /**
+     * Changer le propriétaire d'une fiche (Phase 8 §2.4).
+     *
+     * RÉSERVÉ AU RESPONSABLE, et c'est la différence avec toutes les méthodes
+     * ci-dessus : un agent peut tout faire sur SES contacts — les lire, les
+     * modifier, les supprimer — mais pas s'en défaire ni s'en attribuer.
+     * Autrement, chacun réorganiserait le portefeuille de l'équipe, et le
+     * cloisonnement entre agents ne voudrait plus rien dire.
+     */
+    public function reassigner(User $user, Contact $contact): bool
+    {
+        return $user->estResponsable() && $contact->entreprise_id === $user->entreprise_id;
+    }
+
+    /**
+     * Fusionner deux fiches (Phase 8 §2.6). Même réserve que la réassignation :
+     * la fusion fait disparaître une fiche de la liste de quelqu'un d'autre.
+     *
+     * À appeler sur les DEUX fiches de la paire, pas seulement la principale :
+     * c'est l'absorbée qui est supprimée, et elle peut appartenir à un autre
+     * agent — ce que le §6 autorise expressément.
+     */
+    public function fusionner(User $user, Contact $contact): bool
+    {
+        return $this->reassigner($user, $contact);
     }
 
     /**

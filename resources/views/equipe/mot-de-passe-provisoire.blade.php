@@ -55,6 +55,8 @@
 
         <div class="h-8"></div>
 
-        <x-bouton :href="route('equipe.index')" variante="secondaire">Retour à l'équipe</x-bouton>
+        {{-- Retour à l'écran d'où venait la demande : « Mon équipe » côté
+             terrain, la liste des agents côté pilotage (Phase 8 §0.1). --}}
+        <x-bouton :href="$retour ?? route('equipe.index')" variante="secondaire">Retour</x-bouton>
     </div>
 @endsection

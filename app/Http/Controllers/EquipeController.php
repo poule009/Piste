@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\RoleUtilisateur;
 use App\Http\Requests\AgentStoreRequest;
 use App\Models\User;
+use App\Services\MotDePasseProvisoire;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -108,35 +109,36 @@ class EquipeController extends Controller
             'nom' => $request->session()->get('provisoire_nom'),
             'email' => $request->session()->get('provisoire_email'),
             'motDePasse' => $request->session()->get('mot_de_passe_provisoire'),
+            'retour' => $request->session()->get('provisoire_retour', route('equipe.index')),
         ]);
     }
 
     /**
      * Redirige vers l'écran provisoire en flashant les données (une seule fois).
+     *
+     * `provisoire_retour` porte l'écran d'où l'on vient : le même écran de mot de
+     * passe sert au mode terrain (« Mon équipe ») et au mode pilotage (liste des
+     * agents, Phase 8), et il doit rendre l'utilisateur là où il était. Sans
+     * cela, un responsable parti de l'espace responsable se retrouverait éjecté
+     * dans la vue mobile — les deux navigations ne se mélangent jamais (§0.1).
      */
-    private function redirigerAvecMotDePasse(User $membre, string $motDePasse): RedirectResponse
+    private function redirigerAvecMotDePasse(User $membre, string $motDePasse, ?string $retour = null): RedirectResponse
     {
         return redirect()
             ->route('equipe.mot-de-passe-provisoire')
             ->with('mot_de_passe_provisoire', $motDePasse)
             ->with('provisoire_nom', $membre->name)
-            ->with('provisoire_email', $membre->email);
+            ->with('provisoire_email', $membre->email)
+            ->with('provisoire_retour', $retour ?? route('equipe.index'));
     }
 
     /**
-     * Génère un mot de passe provisoire cryptographiquement sûr et lisible
-     * (format XXX-XXXX, sans caractères ambigus : 0/O, 1/l/I).
+     * Le générateur vit dans [[App\Services\MotDePasseProvisoire]] depuis la
+     * Phase 8 : la liste des agents de l'espace responsable propose la même
+     * réinitialisation, et les deux écrans doivent produire le même objet.
      */
     private function genererMotDePasseProvisoire(): string
     {
-        $alphabet = 'abcdefghijkmnpqrstuvwxyz23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-        $taille = strlen($alphabet);
-
-        $tirer = fn (int $n): string => implode('', array_map(
-            fn () => $alphabet[random_int(0, $taille - 1)],
-            range(1, $n),
-        ));
-
-        return $tirer(3).'-'.$tirer(4);
+        return app(MotDePasseProvisoire::class)->generer();
     }
 }

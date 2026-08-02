@@ -159,13 +159,17 @@ class ContactController extends Controller
 
         $contact = Contact::query()
             ->visiblePar($user)
-            ->with(['interlocuteurs', 'tacheOuverteUrgente'])
+            ->with(['interlocuteurs', 'tacheOuverteUrgente', 'utilisateur:id,name'])
             ->withCount('taches')
             ->findOrFail($contact);
 
         $this->authorize('view', $contact);
 
         $interactions = $contact->interactions()
+            // La fiche d'origine des lignes reprises par une fusion (Phase 8
+            // §2.6) : chargée en eager loading, sans quoi le fil ferait une
+            // requête par ligne fusionnée pour afficher sa mention.
+            ->with('fusionneDepuis:id,nom')
             ->orderByDesc('date_evenement')
             ->limit(5)
             ->get();
@@ -174,6 +178,17 @@ class ContactController extends Controller
             'contact' => $contact,
             'interactions' => $interactions,
             'totalInteractions' => $contact->interactions()->count(),
+
+            // Le champ propriétaire n'est proposé qu'au responsable (Phase 8
+            // §2.4) : pour un agent, la liste n'est même pas calculée. Un menu
+            // déroulant rendu puis masqué en CSS reste dans la page.
+            'agentsPourReassignation' => $user->estResponsable()
+                ? User::query()
+                    ->deLEntreprise($user->entreprise_id)
+                    ->actifs()
+                    ->orderBy('name')
+                    ->get(['id', 'name'])
+                : null,
         ]);
     }
 

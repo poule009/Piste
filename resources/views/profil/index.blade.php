@@ -75,6 +75,26 @@
             </a>
 
             @if ($utilisateur->estResponsable())
+                {{-- LA PORTE DU MODE PILOTAGE (Phase 8 §0.1).
+
+                     Un seul compte, deux façons de l'utiliser : le responsable
+                     prospecte comme n'importe quel agent — cette application-ci,
+                     inchangée, barre du bas comprise — et pilote son équipe
+                     là-bas, dans un espace pensé pour un grand écran.
+
+                     L'entrée est ICI, dans le Profil, et pas dans la barre du
+                     bas : celle-ci garde ses quatre entrées quotidiennes, et
+                     piloter n'est pas un geste quotidien. « Retour à mes
+                     pistes », de l'autre côté, ramène ici. --}}
+                <a href="{{ route('responsable.tableau-de-bord') }}"
+                   class="flex min-h-tactile items-center justify-between border-t border-sep px-5 py-3 text-base">
+                    <span>
+                        <span class="block font-semibold">Espace Responsable</span>
+                        <span class="block text-[13px] text-taupe-clair">Activité, agents, réassignation, doublons</span>
+                    </span>
+                    <span class="text-xl text-taupe-clair">&rsaquo;</span>
+                </a>
+
                 {{-- Le vocabulaire engage l'entreprise entière, pas son auteur :
                      il vit donc avec « Mon équipe », derrière le rôle
                      Responsable (Phase 11 §2.3). --}}

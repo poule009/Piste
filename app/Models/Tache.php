@@ -157,6 +157,31 @@ class Tache extends Model
         return $this->scopeAssigneesA($query, $utilisateur);
     }
 
+    /**
+     * Les relances OUVERTES d'une fiche suivent son nouveau propriétaire
+     * (Phase 8 §2.4). Retourne le nombre de relances déplacées.
+     *
+     * ⚠ Appelé par [[App\Services\Reassignation]], jamais directement : le
+     * déplacement n'a de sens qu'en même temps que celui de la fiche.
+     *
+     * Les relances FAITES sont volontairement laissées en place. Elles ne sont
+     * plus du travail à faire mais une trace de travail accompli : les déplacer
+     * ferait apparaître, chez le nouveau venu, des relances qu'il n'a jamais
+     * traitées — le même mensonge rétroactif que l'historique évite en figeant
+     * son auteur.
+     *
+     * Une seule requête de masse, sans charger de modèle : une réassignation par
+     * lot peut porter sur des dizaines de fiches.
+     */
+    public static function suivreLeProprietaire(Contact $contact, User $nouveauProprietaire): int
+    {
+        return static::query()
+            ->where('contact_id', $contact->id)
+            ->ouvertes()
+            ->where('utilisateur_id', '!=', $nouveauProprietaire->id)
+            ->update(['utilisateur_id' => $nouveauProprietaire->id]);
+    }
+
     public function estOuverte(): bool
     {
         return $this->fait_le === null;

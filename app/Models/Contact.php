@@ -308,6 +308,51 @@ class Contact extends Model
     }
 
     /**
+     * Les fiches SUPPRIMÉES de l'entreprise, la plus récemment supprimée en tête
+     * (Phase 8 §2.5).
+     *
+     * Aucune borne de temps, et il ne faut pas en ajouter (§8) : une fiche reste
+     * récupérable indéfiniment tant qu'elle n'est pas purgée — et rien ne purge
+     * dans cette phase. Un `where('deleted_at', '>', …)` glissé ici ferait
+     * disparaître sans bruit des fiches encore restaurables.
+     *
+     * Réservé au responsable : c'est l'appelant qui le garantit (route sous
+     * middleware `responsable`), cette portée ne filtre que sur l'état supprimé.
+     */
+    public function scopeSupprimes(Builder $query): Builder
+    {
+        return $query->onlyTrashed()->orderByDesc($this->qualifyColumn('deleted_at'));
+    }
+
+    /**
+     * Confie la fiche à un autre commercial (Phase 8 §2.4).
+     *
+     * ⚠ NE PAS APPELER DIRECTEMENT depuis un contrôleur. Réassigner un contact,
+     * ce n'est pas seulement changer une colonne : les relances OUVERTES doivent
+     * suivre, sans quoi elles resteraient chez quelqu'un qui n'a plus la fiche —
+     * invisibles pour tout le monde. Le geste complet vit dans
+     * [[App\Services\Reassignation]], point de vérité unique appelé par la fiche,
+     * la liste et la désactivation groupée.
+     *
+     * L'historique ne bouge JAMAIS : `interactions.utilisateur_id` est l'auteur
+     * d'origine, figé (§2.4, règle posée en Phase 2). Rien ici ne le touche.
+     *
+     * Retourne true seulement si la fiche a réellement changé de main : confier
+     * un contact à celui qui l'a déjà n'est pas une réassignation.
+     */
+    public function reassignerA(User $nouveauProprietaire): bool
+    {
+        if ($this->utilisateur_id === $nouveauProprietaire->id) {
+            return false;
+        }
+
+        $this->utilisateur_id = $nouveauProprietaire->id;
+        $this->save();
+
+        return true;
+    }
+
+    /**
      * Aperçu de la relance ouverte la plus urgente, pour le badge (§9).
      *
      * Nécessite la relation tacheOuverteUrgente CHARGÉE (eager loading), donc

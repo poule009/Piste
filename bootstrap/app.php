@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\ADejaVuLaPresentation;
+use App\Http\Middleware\CompteActif;
 use App\Http\Middleware\EstResponsable;
 use App\Http\Middleware\PeutVoirLaCarte;
 use Illuminate\Foundation\Application;
@@ -23,6 +24,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'responsable' => EstResponsable::class,
             'carte' => PeutVoirLaCarte::class,
         ]);
+
+        // Un compte désactivé (Phase 8 §2.3) ne doit pas survivre dans une
+        // session déjà ouverte : le middleware la ferme au premier écran suivant.
+        // Placé AVANT la présentation, pour qu'un compte fermé ne soit pas
+        // d'abord dirigé vers /bienvenue.
+        $middleware->appendToGroup('web', CompteActif::class);
 
         // La présentation s'ouvre avant tout autre écran à la première connexion
         // (Phase 10 §2.3) : le middleware est donc appliqué au groupe `web`

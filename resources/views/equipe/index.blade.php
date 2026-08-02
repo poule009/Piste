@@ -42,16 +42,21 @@
                                                 Réinitialiser le mot de passe
                                             </button>
                                         </form>
-                                        {{-- Modifier le mode de travail : écran dédié en Phase 2. --}}
-                                        <button type="button" disabled
-                                                class="flex min-h-tactile w-full cursor-not-allowed items-center border-t border-sep px-5 py-3 text-left text-base text-taupe-clair">
-                                            Modifier le mode de travail
-                                        </button>
-                                        {{-- Désactiver : volontairement inactif en Phase 1 (Phase 8). --}}
-                                        <button type="button" disabled
-                                                class="flex min-h-tactile w-full cursor-not-allowed items-center border-t border-sep px-5 py-3 text-left text-base font-medium text-rouge/60">
-                                            Désactiver le compte
-                                        </button>
+                                        {{-- Modifier et désactiver vivent dans l'espace responsable
+                                             depuis la Phase 8 : la désactivation entraîne la
+                                             réassignation de toutes les fiches actives (§2.3),
+                                             ce qui demande un écran, pas une entrée de menu.
+                                             Ces liens y mènent plutôt que de dupliquer le geste. --}}
+                                        <a href="{{ route('responsable.agents.edit', $membre) }}"
+                                           class="flex min-h-tactile w-full items-center border-t border-sep px-5 py-3 text-left text-base">
+                                            Modifier les informations
+                                        </a>
+                                        @can('desactiver', $membre)
+                                            <a href="{{ route('responsable.agents.desactiver.confirmer', $membre) }}"
+                                               class="flex min-h-tactile w-full items-center border-t border-sep px-5 py-3 text-left text-base font-medium text-rouge">
+                                                Désactiver le compte
+                                            </a>
+                                        @endcan
                                     </div>
                                 </div>
                             @endif

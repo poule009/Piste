@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ModeTravail;
 use App\Enums\RoleUtilisateur;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -42,10 +43,11 @@ class User extends Authenticatable
     /**
      * Attributs assignables en masse.
      *
-     * entreprise_id et role N'Y FIGURENT JAMAIS : ils sont affectés
-     * explicitement en code. Un champ caché injecté dans un formulaire ne doit
-     * pas pouvoir déplacer un utilisateur d'entreprise ni le promouvoir
-     * responsable.
+     * entreprise_id, role et desactive_le N'Y FIGURENT JAMAIS : ils sont
+     * affectés explicitement en code. Un champ caché injecté dans un formulaire
+     * ne doit pouvoir ni déplacer un utilisateur d'entreprise, ni le promouvoir
+     * responsable, ni — depuis la Phase 8 — rouvrir un compte fermé ou en fermer
+     * un au passage d'une simple modification de nom.
      *
      * @var list<string>
      */
@@ -75,6 +77,7 @@ class User extends Authenticatable
             'role' => RoleUtilisateur::class,
             'mode_travail' => ModeTravail::class,
             'onboarding_vu' => 'boolean',
+            'desactive_le' => 'datetime',
         ];
     }
 
@@ -132,19 +135,53 @@ class User extends Authenticatable
     }
 
     /**
-     * Filtre explicite sur une entreprise. À utiliser pour TOUTE lecture de
-     * User, puisque le global scope ne s'applique pas ici (voir en-tête).
-     */
-    public function scopeDeLEntreprise($query, int $entrepriseId)
-    {
-        return $query->where('entreprise_id', $entrepriseId);
-    }
-
-    /**
      * Raccourci lisible : l'utilisateur est-il responsable de son entreprise ?
      */
     public function estResponsable(): bool
     {
         return $this->role === RoleUtilisateur::Responsable;
+    }
+
+    /**
+     * =================================================================
+     *  LES COMPTES DÉSACTIVÉS (Phase 8 §2.3)
+     * =================================================================
+     *
+     * Un compte désactivé ne se connecte plus, mais il n'est pas supprimé : il
+     * reste l'auteur figé de ses interactions passées et l'ancien propriétaire
+     * des fiches qu'il a suivies. Il ne DOIT plus, en revanche, apparaître dans
+     * une liste de destinataires — c'est tout l'objet de scopeActifs().
+     *
+     * La désactivation n'est jamais autorisée tant que des contacts actifs
+     * restent à réassigner : cette règle-là vit dans
+     * [[App\Services\DesactivationAgent]], parce qu'elle engage plusieurs
+     * modèles à la fois.
+     */
+    public function estDesactive(): bool
+    {
+        return $this->desactive_le !== null;
+    }
+
+    public function estActif(): bool
+    {
+        return ! $this->estDesactive();
+    }
+
+    /**
+     * Les comptes encore en service — les seuls à qui on peut confier un contact.
+     * À appeler dans TOUTE liste de destinataires (réassignation, restauration).
+     */
+    public function scopeActifs(Builder $query): Builder
+    {
+        return $query->whereNull($this->qualifyColumn('desactive_le'));
+    }
+
+    /**
+     * Filtre explicite sur une entreprise. À utiliser pour TOUTE lecture de
+     * User, puisque le global scope ne s'applique pas ici (voir en-tête).
+     */
+    public function scopeDeLEntreprise(Builder $query, int $entrepriseId): Builder
+    {
+        return $query->where($this->qualifyColumn('entreprise_id'), $entrepriseId);
     }
 }

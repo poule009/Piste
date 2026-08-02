@@ -106,9 +106,34 @@ class Interaction extends Model
         return $query->where('created_at', '>', Carbon::now()->subHours($heures));
     }
 
+    /**
+     * Cette ligne vient-elle d'une fiche absorbée par une fusion (Phase 8 §2.6) ?
+     *
+     * Le §2.6 est catégorique : l'historique des deux fiches est conservé, mais
+     * « jamais mélangé silencieusement ». Le fil de la fiche principale affiche
+     * donc « fusionné depuis {nom} » sur ces lignes-là, et sur elles seules.
+     */
+    public function provientDUneFusion(): bool
+    {
+        return $this->fusionne_depuis_contact_id !== null;
+    }
+
     public function contact(): BelongsTo
     {
         return $this->belongsTo(Contact::class);
+    }
+
+    /**
+     * La fiche d'ORIGINE d'une ligne reprise par fusion (Phase 8 §2.6).
+     *
+     * `withTrashed()` est indispensable, pas décoratif : la fiche absorbée est
+     * précisément supprimée en douceur par la fusion. Sans lui, la relation
+     * renverrait null sur toutes les lignes fusionnées et la mention disparaîtrait
+     * de l'écran juste après y avoir été écrite.
+     */
+    public function fusionneDepuis(): BelongsTo
+    {
+        return $this->belongsTo(Contact::class, 'fusionne_depuis_contact_id')->withTrashed();
     }
 
     /**

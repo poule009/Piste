@@ -69,6 +69,17 @@ class UserFactory extends Factory
     }
 
     /**
+     * Compte fermé (Phase 8 §2.3) : ne se connecte plus, n'est plus proposé
+     * comme destinataire, mais reste l'auteur de son historique.
+     */
+    public function desactive(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'desactive_le' => now()->subDay(),
+        ]);
+    }
+
+    /**
      * Mode de travail explicite.
      */
     public function mode(ModeTravail $mode): static

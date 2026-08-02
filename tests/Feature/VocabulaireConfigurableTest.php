@@ -126,7 +126,36 @@ it('ne place jamais de déterminant genré devant le mot, quel que soit son genr
     'carte.proximite',
     'carte.sans-position',
     'onboarding.revoir',
+
+    // Le mode pilotage (Phase 8) : le §0 de son brief le rappelle, le
+    // vocabulaire s'y applique comme partout ailleurs. Ces écrans-là sont même
+    // les plus exposés — ils comptent et titrent en permanence, et « 142
+    // pharmacies au total » est exactement la phrase où le mot se glisse.
+    'responsable.tableau-de-bord',
+    'responsable.agents.index',
+    'responsable.contacts',
+    'responsable.contacts-supprimes',
+    'responsable.doublons',
 ]);
+
+it('emploie le mot de l’entreprise dans l’espace responsable, jamais « pharmacie »', function () {
+    $chef = equipeAvecVocabulaire('hôpital', 'hôpitaux');
+
+    // Nom neutre : la factory nomme ses fiches « Pharmacie … », ce qui ferait
+    // échouer l'assertion sur une DONNÉE et non sur un libellé de vue.
+    Contact::factory()->for($chef, 'utilisateur')->create(['nom' => 'Établissement Sahel']);
+
+    foreach (['responsable.tableau-de-bord', 'responsable.agents.index', 'responsable.contacts'] as $ecran) {
+        $rendu = actingAs($chef)->get(route($ecran))->assertOk()->getContent();
+
+        // Comparaison en minuscules : le mot s'affiche capitalisé en tête de
+        // colonne (« Hôpitaux ») et en bas de casse dans les phrases. C'est le
+        // MOT qui doit être celui de l'entreprise, pas sa casse.
+        expect(mb_strtolower($rendu))
+            ->toContain('hôpitaux')
+            ->not->toContain('pharmacie');
+    }
+});
 
 it('ne place pas non plus de déterminant genré sur les écrans d\'une fiche', function () {
     // Les écrans ci-dessus n'ont pas besoin de contact ; ceux-ci si. Ils portent
