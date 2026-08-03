@@ -21,9 +21,16 @@
     Layout des écrans publics (connexion, inscription, mot de passe).
     Pas de bottom nav. Chaque écran gère son propre en-tête (wordmark centré
     ou barre navy avec retour), rendu dans la section content.
+
+    Le gabarit reste par défaut la colonne téléphone de 448px, CENTRÉE sur un
+    grand écran — y compris pour l'onboarding, volontairement laissé hors de la
+    Phase 12 (§2.8) : un moment ponctuel de première connexion ne mérite pas une
+    seconde disposition. Un écran qui a besoin de toute la largeur au-dessus du
+    seuil le dit lui-même par @section('cadre', …) ; c'est le cas de la carte,
+    seule redisposée par cette phase.
 --}}
 <body class="h-full overflow-x-hidden bg-creme font-sans text-navy antialiased">
-    <div class="mx-auto flex min-h-screen w-full max-w-md flex-col">
+    <div class="mx-auto flex min-h-screen w-full flex-col @yield('cadre', 'max-w-md')">
         @yield('content')
     </div>
 </body>

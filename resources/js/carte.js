@@ -43,12 +43,28 @@ import 'leaflet.markercluster/dist/MarkerCluster.css';
  */
 const PASTILLE = 'block h-[26px] w-[26px] -rotate-45 rounded-[50%_50%_50%_0] border-2 border-white shadow-[0_2px_5px_rgba(0,0,0,.3)]';
 
+/*
+ | La pastille ACCENTUÉE (Phase 12 §2.6) : le marqueur du contact mis en
+ | évidence depuis la liste de droite, sur grand écran. Plus grande et plus
+ | ombrée, jamais d'une autre couleur — la couleur dit le statut et le retard,
+ | elle ne peut pas dire aussi « celui-ci ».
+ */
+const PASTILLE_ACCENT = 'block h-[34px] w-[34px] -rotate-45 rounded-[50%_50%_50%_0] border-2 border-white shadow-[0_4px_10px_rgba(0,0,0,.45)]';
+
 const TONS = {
     rouge: `${PASTILLE} bg-rouge`,
     amber: `${PASTILLE} bg-amber`,
     vert: `${PASTILLE} bg-vert`,
     mort: `${PASTILLE} bg-creme-fonce`,
     neutre: `${PASTILLE} bg-taupe-clair`,
+};
+
+const TONS_ACCENT = {
+    rouge: `${PASTILLE_ACCENT} bg-rouge`,
+    amber: `${PASTILLE_ACCENT} bg-amber`,
+    vert: `${PASTILLE_ACCENT} bg-vert`,
+    mort: `${PASTILLE_ACCENT} bg-creme-fonce`,
+    neutre: `${PASTILLE_ACCENT} bg-taupe-clair`,
 };
 
 /**
@@ -64,12 +80,14 @@ function distanceLisible(metres) {
     return `${(metres / 1000).toFixed(1).replace('.', ',')} km`;
 }
 
-function iconeMarqueur(ton) {
+function iconeMarqueur(ton, accentue = false) {
+    const taille = accentue ? 34 : 26;
+
     return L.divIcon({
-        html: `<span class="${TONS[ton] || TONS.neutre}"></span>`,
+        html: `<span class="${(accentue ? TONS_ACCENT : TONS)[ton] || (accentue ? TONS_ACCENT : TONS).neutre}"></span>`,
         className: '', // sinon Leaflet ajoute son propre fond blanc
-        iconSize: [26, 26],
-        iconAnchor: [13, 26], // la pointe du repère, pas son centre
+        iconSize: [taille, taille],
+        iconAnchor: [taille / 2, taille], // la pointe du repère, pas son centre
     });
 }
 
@@ -273,6 +291,47 @@ function demarrer(conteneur) {
         });
     }
 
+    /*
+     |------------------------------------------------------------------
+     | LA LISTE PAR PROXIMITÉ DE LA VUE DESKTOP (Phase 12 §2.6)
+     |------------------------------------------------------------------
+     |
+     | Les MÊMES points que les marqueurs, dans le même chargement : la carte et
+     | la liste ne peuvent pas se contredire puisqu'elles lisent la même chose.
+     | Le tri par éloignement se fait ici, sur l'appareil, pour la même raison
+     | que les distances — la position ne quitte pas le navigateur (§4.6).
+     |
+     | Sans position : ordre alphabétique et aucune distance, la règle de la
+     | Phase 7 (§4.4). Le serveur a déjà trié par nom, il n'y a rien à refaire.
+     |
+     | Réémise à chaque fois que la position change : c'est elle qui décide de
+     | l'ordre, et elle arrive après les points aussi souvent qu'avant.
+     */
+    function publierListe() {
+        const lignes = marqueurs.map(({ donnees, point }) => ({
+            ...donnees,
+            metres: position ? carte.distance(position, point) : null,
+            distance: position ? distanceLisible(carte.distance(position, point)) : null,
+        }));
+
+        if (position) {
+            lignes.sort((a, b) => a.metres - b.metres);
+        }
+
+        emettre('carte-liste', { liste: lignes });
+    }
+
+    /**
+     * Accentue le marqueur d'un contact et laisse les autres au repos, en
+     * réponse au clic ou au survol d'une ligne de la liste (§2.6). Une seule
+     * fonction pour les deux : « mis en évidence » n'a qu'un seul état.
+     */
+    function accentuer(identifiant) {
+        marqueurs.forEach(({ donnees, marqueur }) => {
+            marqueur.setIcon(iconeMarqueur(donnees.ton, donnees.id === identifiant));
+        });
+    }
+
     fetch(conteneur.dataset.donnees, { headers: { Accept: 'application/json' } })
         .then((r) => (r.ok ? r.json() : Promise.reject(r)))
         .then((charge) => {
@@ -288,13 +347,22 @@ function demarrer(conteneur) {
                     keyboard: true,
                 });
 
-                marqueur.on('click', () => ouvrirCarteInfo(donnees, point));
+                // Le clic sur un marqueur remplit la carte-info sur téléphone
+                // ET met en évidence la ligne correspondante de la liste sur
+                // grand écran (§2.6) : c'est le même évènement, l'écran choisit
+                // ce qu'il en fait selon sa largeur.
+                marqueur.on('click', () => {
+                    ouvrirCarteInfo(donnees, point);
+                    accentuer(donnees.id);
+                });
+
                 groupe.addLayer(marqueur);
 
-                return { point, donnees };
+                return { point, donnees, marqueur };
             });
 
             emettre('carte-total', { total: marqueurs.length });
+            publierListe();
             recadrer();
         })
         .catch(() => {
@@ -346,6 +414,10 @@ function demarrer(conteneur) {
                 majLienProximite();
                 emettre('carte-position', { active: true });
 
+                // La position vient de changer : la liste de droite se retrie
+                // par éloignement et reçoit ses distances (§2.6).
+                publierListe();
+
                 if (recentrer) {
                     carte.setView(position, Math.max(carte.getZoom(), 14));
                 } else {
@@ -362,6 +434,28 @@ function demarrer(conteneur) {
     situer(false);
 
     window.addEventListener('carte-localiser', () => situer(true));
+
+    /*
+     | LA LIAISON LISTE → CARTE (Phase 12 §2.6), l'autre sens de celle câblée
+     | plus haut sur le clic d'un marqueur.
+     |
+     | `carte-choisir` amène le point sous les yeux : il faut d'abord ouvrir le
+     | groupe qui le contient, sans quoi un marqueur regroupé resterait invisible
+     | après le déplacement. `carte-survol` accentue seulement, sans rien bouger
+     | — un survol ne doit pas faire sauter la carte.
+     */
+    window.addEventListener('carte-choisir', (evenement) => {
+        const cible = marqueurs.find((m) => m.donnees.id === evenement.detail.id);
+
+        if (! cible) {
+            return;
+        }
+
+        accentuer(cible.donnees.id);
+        groupe.zoomToShowLayer(cible.marqueur, () => carte.panTo(cible.point));
+    });
+
+    window.addEventListener('carte-survol', (evenement) => accentuer(evenement.detail.id));
 }
 
 document.querySelectorAll('[data-carte]').forEach(demarrer);

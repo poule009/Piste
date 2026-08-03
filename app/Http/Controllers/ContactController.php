@@ -82,6 +82,13 @@ class ContactController extends Controller
             'tri' => $tri,
             'terme' => $terme,
             'totalVisible' => $totalVisible,
+
+            // Le contact ouvert dans le panneau de droite du maître-détail
+            // (Phase 12 §2.4). Null par défaut : à l'ouverture de l'écran,
+            // aucune fiche n'est choisie et le panneau invite à en choisir une
+            // — voir [[contacts._detail]] pour ce qui a fait écarter la
+            // sélection automatique du premier de la liste.
+            'detail' => $this->detailDemande($request),
         ]);
     }
 
@@ -157,26 +164,90 @@ class ContactController extends Controller
     {
         $user = $request->user();
 
-        $contact = Contact::query()
-            ->visiblePar($user)
-            ->with(['interlocuteurs', 'tacheOuverteUrgente', 'utilisateur:id,name'])
-            ->withCount('taches')
-            ->findOrFail($contact);
+        $contact = $this->contactDeLaFiche($user, (int) $contact, obligatoire: true);
 
         $this->authorize('view', $contact);
 
-        $interactions = $contact->interactions()
-            // La fiche d'origine des lignes reprises par une fusion (Phase 8
-            // §2.6) : chargée en eager loading, sans quoi le fil ferait une
-            // requête par ligne fusionnée pour afficher sa mention.
-            ->with('fusionneDepuis:id,nom')
-            ->orderByDesc('date_evenement')
-            ->limit(5)
-            ->get();
+        // Panneau de détail du maître-détail (Phase 12 §2.4) : le MÊME contenu
+        // de fiche, sans le gabarit d'écran, pour être posé dans la colonne de
+        // droite sans recharger la liste ni perdre la recherche en cours.
+        if ($request->query('fragment') === 'detail') {
+            return view('contacts._detail', $this->donneesFiche($user, $contact));
+        }
 
-        return view('contacts.show', [
+        return view('contacts.show', $this->donneesFiche($user, $contact, modales: false));
+    }
+
+    /**
+     * Le contact ouvert dans le panneau de détail, ou null quand il n'y en a
+     * pas — c'est le cas normal à l'ouverture de la liste.
+     *
+     * L'identifiant vient de l'URL (`?selection=`) : il est donc trafiquable, et
+     * résolu comme partout ailleurs par Contact::visiblePar. Hors périmètre, on
+     * ne lève pas de 404 — la LISTE, elle, est parfaitement valide : le panneau
+     * retombe simplement sur son état vide, sans confirmer que la fiche existe.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function detailDemande(Request $request): ?array
+    {
+        $identifiant = $request->query('selection');
+
+        if (! is_scalar($identifiant) || ! ctype_digit((string) $identifiant)) {
+            return null;
+        }
+
+        $user = $request->user();
+        $contact = $this->contactDeLaFiche($user, (int) $identifiant, obligatoire: false);
+
+        if ($contact === null || $user->cannot('view', $contact)) {
+            return null;
+        }
+
+        return $this->donneesFiche($user, $contact);
+    }
+
+    /**
+     * Le contact d'une fiche, avec ce que la fiche affiche de lui.
+     * `$obligatoire` distingue l'écran de fiche (404 hors périmètre) du panneau
+     * de détail (état vide).
+     */
+    private function contactDeLaFiche(User $user, int $identifiant, bool $obligatoire): ?Contact
+    {
+        $requete = Contact::query()
+            ->visiblePar($user)
+            ->with(['interlocuteurs', 'tacheOuverteUrgente', 'utilisateur:id,name'])
+            ->withCount('taches');
+
+        return $obligatoire ? $requete->findOrFail($identifiant) : $requete->find($identifiant);
+    }
+
+    /**
+     * Ce que la fiche affiche, pour ses deux hôtes : l'écran plein et le panneau
+     * de détail (Phase 12 §3). Une seule source, pour que les deux ne puissent
+     * pas montrer deux choses différentes du même contact.
+     *
+     * `$modales` n'est vrai que pour le panneau : lui seul ouvre le compte-rendu
+     * et la relance en modale (§2.5), et lui seul paie donc la requête des
+     * interlocuteurs par ordre de dernière rencontre. L'écran plein — celui du
+     * téléphone — n'a pas à la payer pour des formulaires qu'il n'affiche pas.
+     *
+     * @return array<string, mixed>
+     */
+    private function donneesFiche(User $user, Contact $contact, bool $modales = true): array
+    {
+        $donnees = [
             'contact' => $contact,
-            'interactions' => $interactions,
+
+            'interactions' => $contact->interactions()
+                // La fiche d'origine des lignes reprises par une fusion (Phase 8
+                // §2.6) : chargée en eager loading, sans quoi le fil ferait une
+                // requête par ligne fusionnée pour afficher sa mention.
+                ->with('fusionneDepuis:id,nom')
+                ->orderByDesc('date_evenement')
+                ->limit(5)
+                ->get(),
+
             'totalInteractions' => $contact->interactions()->count(),
 
             // Le champ propriétaire n'est proposé qu'au responsable (Phase 8
@@ -189,7 +260,21 @@ class ContactController extends Controller
                     ->orderBy('name')
                     ->get(['id', 'name'])
                 : null,
-        ]);
+        ];
+
+        if (! $modales) {
+            return $donnees;
+        }
+
+        $interlocuteurs = $contact->interlocuteurs()->parVueRecente()->get();
+
+        return $donnees + [
+            // Les mêmes valeurs par défaut que les écrans pleins des Phases 4
+            // et 5 : seul le contenant change (§4), jamais le formulaire.
+            'interlocuteurs' => $interlocuteurs,
+            'interlocuteurDefautId' => $interlocuteurs->first()?->id,
+            'raccourcis' => RelanceDirecteController::raccourcisDEcheance(),
+        ];
     }
 
     /**

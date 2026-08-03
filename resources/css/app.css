@@ -97,6 +97,21 @@
        Hauteur/largeur minimale de tout élément touchable (48px).
        La hauteur des champs et boutons (56px) utilise l'échelle native h-14. */
     --spacing-tactile: 48px;
+
+    /* -- Le seuil de bascule desktop (Phase 12 §2.1) ------------------------
+       UNE seule chose décide de la disposition : la largeur de la fenêtre.
+       Aucune préférence n'est stockée, aucun bouton ne bascule à la main —
+       d'où un simple point d'arrêt CSS, qui suit le redimensionnement en
+       direct sans recharger la page.
+
+       900px, et non `lg` (1024px) : `lg` est le seuil du MODE PILOTAGE
+       (Phase 8), pensé pour un tableau de bord dense. Les écrans de l'agent
+       tiennent confortablement plus tôt — une liste et une fiche côte à côte
+       demandent moins de place que six colonnes de chiffres.
+
+       En dessous, la disposition mobile des Phases 3 à 7 et 10 s'affiche
+       telle quelle : aucune règle `max-bureau:` ne la retouche. */
+    --breakpoint-bureau: 900px;
 }
 
 /* Fond d'écran crème par défaut. */

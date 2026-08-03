@@ -29,7 +29,7 @@ class RelanceDirecteController extends Controller
 
         return view('relances.create', [
             'contact' => $contact,
-            'raccourcis' => $this->raccourcis(),
+            'raccourcis' => self::raccourcisDEcheance(),
         ]);
     }
 
@@ -60,9 +60,13 @@ class RelanceDirecteController extends Controller
      * Les trois raccourcis d'échéance de cet écran (maquette 5). Ils diffèrent de
      * ceux du report : on programme plus loin qu'on ne repousse.
      *
+     * Publique et statique depuis la Phase 12 : le panneau de détail du
+     * maître-détail rend le MÊME formulaire en modale (§2.5) et doit donc lui
+     * proposer les mêmes trois raccourcis, sans les recopier.
+     *
      * @return array<string, Carbon>
      */
-    private function raccourcis(): array
+    public static function raccourcisDEcheance(): array
     {
         $aujourdhui = Carbon::today();
 

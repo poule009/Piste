@@ -16,6 +16,10 @@
 
     Rendu deux fois par le layout — colonne fixe sur grand écran, menu déroulant
     sur téléphone — d'où ce composant plutôt qu'un balisage recopié.
+
+    L'habillage d'une entrée vit depuis la Phase 12 dans [[nav-entree]], partagé
+    avec la nav des écrans de l'agent : ce fichier ne décide plus que de la
+    LISTE des destinations du pilotage.
 --}}
 @php
     $entrees = [
@@ -28,12 +32,7 @@
 @endphp
 
 @foreach ($entrees as $entree)
-    <a href="{{ $entree['url'] }}"
-       @if ($actif === $entree['cle']) aria-current="page" @endif
-       class="flex min-h-tactile items-center gap-3 py-2.5 text-[15px] font-medium
-              {{ $actif === $entree['cle']
-                  ? 'border-l-[3px] border-amber bg-white/8 pl-[17px] pr-5 text-white'
-                  : 'pl-5 pr-5 text-white/70 hover:text-white' }}">
+    <x-nav-entree :href="$entree['url']" :actif="$actif === $entree['cle']">
         {{ $entree['libelle'] }}
-    </a>
+    </x-nav-entree>
 @endforeach

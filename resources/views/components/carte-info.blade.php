@@ -19,13 +19,19 @@
     composant : son style se calcule en PHP, à partir de données qui n'existent
     ici qu'au moment du tap. Les deux tables doivent donc bouger ensemble — c'est
     le prix d'un panneau rempli côté client.
+
+    ⚠ ELLE N'EXISTE PAS AU-DESSUS DE 900px (Phase 12 §2.6) : la liste par
+    proximité y est affichée en permanence à droite, et elle porte déjà le nom,
+    la distance et les deux actions. Une carte-info flottante par-dessus ne
+    ferait que recouvrir la carte pour redire ce qui est déjà lisible à côté.
+    C'est l'appelant qui la masque au seuil, par une classe.
 --}}
 @php
     $baseBadge = 'inline-block shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold';
 @endphp
 
 <div x-show="{{ $etat }}" x-cloak x-transition
-     class="absolute inset-x-3 bottom-3 z-10 rounded-lg border border-bord bg-white p-4 shadow-[0_8px_28px_rgba(28,43,58,.28)]"
+     {{ $attributes->merge(['class' => 'absolute inset-x-3 bottom-3 z-10 rounded-lg border border-bord bg-white p-4 shadow-[0_8px_28px_rgba(28,43,58,.28)]']) }}
      role="dialog" aria-label="Contact choisi">
     <template x-if="{{ $etat }}">
         <div>

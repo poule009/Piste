@@ -30,7 +30,11 @@
     $note = $contact->tacheOuverteUrgente?->libelle ?: $contact->derniereInteraction?->note;
 @endphp
 
-<a href="{{ route('contacts.show', $contact) }}"
+{{-- `data-contact` n'est lu que par le maître-détail de la Phase 12, qui charge
+     la fiche dans le panneau de droite au lieu de quitter la liste. Partout
+     ailleurs — sur téléphone, et dans les autres listes qui rendent cette carte
+     — l'attribut est inerte et le lien navigue comme avant. --}}
+<a href="{{ route('contacts.show', $contact) }}" data-contact="{{ $contact->id }}"
    class="relative mb-2.5 flex items-start justify-between gap-3 overflow-hidden rounded-md border border-bord bg-white px-[18px] py-4 text-navy">
     <span class="absolute inset-y-0 left-0 w-[5px] {{ $barre }}" aria-hidden="true"></span>
 

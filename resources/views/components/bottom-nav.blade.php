@@ -17,8 +17,12 @@
     ], fn ($item) => $item['visible'] ?? true));
 @endphp
 
-{{-- Barre de navigation basse, collée en bas de l'écran. Fond blanc, bord crème. --}}
-<nav class="sticky bottom-0 z-20 shrink-0 border-t border-bord bg-white"
+{{-- Barre de navigation basse, collée en bas de l'écran. Fond blanc, bord crème.
+
+     Masquée par l'appelant au-dessus du seuil desktop (Phase 12 §2.2), où les
+     mêmes entrées passent dans la colonne verticale de [[nav-agent]]. Jamais
+     les deux à la fois. --}}
+<nav {{ $attributes->merge(['class' => 'sticky bottom-0 z-20 shrink-0 border-t border-bord bg-white']) }}
      style="padding-bottom: env(safe-area-inset-bottom);"
      aria-label="Navigation principale">
     <ul class="grid" style="grid-template-columns: repeat({{ count($items) }}, minmax(0, 1fr));">

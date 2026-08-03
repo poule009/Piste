@@ -47,9 +47,26 @@
             Aucune relance aujourd'hui. Sur le terrain, ajoutez les {{ $motCibles }} que vous visitez.
         </x-etat-vide>
     @else
-        <x-groupe-relances titre="En retard" :relances="$retards" ton="retard" />
-        <x-groupe-relances titre="Rendez-vous" :relances="$rendezVous" ton="rdv" />
-        <x-groupe-relances titre="À faire aujourd'hui" :relances="$rappels" ton="rappel" />
+        {{-- Sous le seuil : trois groupes empilés, exactement comme en Phase 5.
+             Au-dessus (Phase 12 §2.3) : les retards en BANDEAU pleine largeur,
+             puis les rendez-vous et les rappels en deux colonnes.
+
+             Le bandeau n'est pas une troisième colonne : mis à côté des deux
+             autres, un retard aurait le même poids visuel qu'un rappel, et une
+             colonne de six retards écraserait une colonne vide à côté d'elle.
+             Il occupe donc toute la largeur, en tête, sur fond rouge doux —
+             la même hiérarchie que sur téléphone, où il vient en premier.
+
+             Aucun contenu n'est ajouté au passage (§7) : ce sont les MÊMES
+             relances, les mêmes deux gestes en pied de carte, redisposés. --}}
+        <div class="bureau:grid bureau:grid-cols-2 bureau:items-start bureau:gap-x-5">
+            <x-groupe-relances titre="En retard" :relances="$retards" ton="retard"
+                               class="bureau:col-span-2 bureau:rounded-lg bureau:border bureau:border-rouge/25 bureau:bg-rouge-doux bureau:p-5"
+                               cartes="bureau:grid bureau:grid-cols-2 bureau:gap-x-2.5" />
+
+            <x-groupe-relances titre="Rendez-vous" :relances="$rendezVous" ton="rdv" />
+            <x-groupe-relances titre="À faire aujourd'hui" :relances="$rappels" ton="rappel" />
+        </div>
 
         {{-- Les deux panneaux, uniques pour l'écran. Rien à ouvrir quand il n'y a
              aucune carte : ils ne sont pas rendus dans l'état vide. --}}

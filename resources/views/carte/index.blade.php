@@ -2,6 +2,11 @@
 
 @section('title', 'Carte')
 
+{{-- Le seul écran de layouts.invite à sortir du gabarit téléphone au-dessus du
+     seuil (Phase 12 §2.6) : une carte de 448px de large sur un écran de 1600
+     n'aurait aucun sens. Sous le seuil, `max-w-md` reste la règle. --}}
+@section('cadre', 'max-w-md bureau:max-w-none')
+
 @push('assets')
     {{-- Entrée Vite dédiée : Leaflet et son plugin de regroupement ne sont
          chargés que par cet écran (voir resources/js/carte.js). --}}
@@ -26,6 +31,20 @@
     la carte. Rien de ce qui suit ne dépend de Leaflet pour s'afficher : sans JS,
     l'utilisateur garde la ligne de contrôle, le compte des pharmacies sans
     position et sa barre de navigation.
+
+    ---------------------------------------------------------------------
+     AU-DESSUS DE 900px (Phase 12 §2.6)
+    ---------------------------------------------------------------------
+
+    La barre du bas passe en colonne verticale à gauche, la liste par proximité
+    s'installe en permanence à droite ([[carte._proximite-bureau]]), et le filtre
+    quitte le tiroir montant pour un menu ancré. La carte-info flottante et le
+    bouton « Liste » disparaissent : la liste dit déjà tout ce qu'ils portaient,
+    sans rien recouvrir.
+
+    Ce qui NE change pas : l'écran reste réservé aux modes terrain et mixte, ne
+    montre que les fiches avec GPS, et la position n'est toujours ni envoyée au
+    serveur ni enregistrée (Phase 7 §2, §4.6).
 --}}
 @php
     // Les filtres actifs voyagent avec toutes les URL de l'écran, pour qu'aucun
@@ -36,19 +55,29 @@
     $libelleStatut = $statut?->libelle() ?? 'Tous les statuts';
 @endphp
 
-<div class="flex min-h-screen flex-col"
+<div class="flex min-h-screen flex-col bureau:flex-row"
      x-data="{
          panneau: false,
          choix: null,          // le contact de la carte-info, null = fermée
          positionActive: null, // null tant que le téléphone n'a pas répondu
          marqueurs: null,      // nombre de contacts placés, null tant qu'inconnu
          tuilesHs: false,
+
+         // Desktop seulement (§2.6) : la liste de droite et la ligne mise en
+         // évidence. Vides sur téléphone, où rien ne les lit.
+         liste: [],
+         selection: null,
      }"
-     x-on:carte-info.window="choix = $event.detail"
+     x-on:carte-info.window="choix = $event.detail; selection = $event.detail.id"
      x-on:carte-fermer.window="choix = null"
      x-on:carte-total.window="marqueurs = $event.detail.total"
+     x-on:carte-liste.window="liste = $event.detail.liste"
      x-on:carte-tuiles-hs.window="tuilesHs = true"
      x-on:carte-position.window="positionActive = $event.detail.active">
+
+    <x-nav-agent actif="carte" />
+
+    <div class="flex min-h-screen flex-1 flex-col bureau:h-screen bureau:min-h-0 bureau:min-w-0 bureau:overflow-hidden">
 
     @if ($nbSitueesEnTout === 0)
         {{-- Rien à placer sur la carte, jamais (§7). On ne rend pas une carte
@@ -80,61 +109,85 @@
             </x-etat-vide>
         </div>
     @else
-        <div class="relative flex-1" x-show="! tuilesHs">
-            {{-- Le fond de carte. z-0 en fait un contexte d'empilement, sans quoi
-                 les contrôles internes de Leaflet (z-index 1000) passeraient
-                 par-dessus les panneaux qui suivent. --}}
-            <div data-carte class="absolute inset-0 z-0 bg-creme-fonce"
-                 data-donnees="{{ route('carte.donnees', $filtres) }}"
-                 data-filtre="{{ $filtres ? '1' : '0' }}"
-                 role="application" aria-label="Carte de vos {{ $motCibles }}"></div>
+        <div class="relative flex flex-1 bureau:min-h-0" x-show="! tuilesHs">
 
-            <x-controle-carte :zone="$libelleZone" :statut="$libelleStatut"
-                              :proximite="route('carte.proximite', $filtres)"
-                              x-on:click="panneau = true" />
+            {{-- La colonne de la carte elle-même. Sous le seuil, elle occupe
+                 tout ; au-dessus, elle laisse 300px à la liste de droite. --}}
+            <div class="relative flex-1 bureau:min-w-0">
+                {{-- Le fond de carte. z-0 en fait un contexte d'empilement, sans quoi
+                     les contrôles internes de Leaflet (z-index 1000) passeraient
+                     par-dessus les panneaux qui suivent. --}}
+                <div data-carte class="absolute inset-0 z-0 bg-creme-fonce"
+                     data-donnees="{{ route('carte.donnees', $filtres) }}"
+                     data-filtre="{{ $filtres ? '1' : '0' }}"
+                     role="application" aria-label="Carte de vos {{ $motCibles }}"></div>
 
-            {{-- Recentrer sur ma position. Sert aussi de seconde chance quand la
-                 localisation a été refusée puis autorisée : il la redemande. --}}
-            <button type="button" x-on:click="$dispatch('carte-localiser')"
-                    class="absolute right-3.5 bottom-[100px] z-10 flex h-tactile w-tactile items-center justify-center rounded-full border border-bord bg-white text-navy shadow-[0_3px_10px_rgba(28,43,58,.18)]"
-                    aria-label="Recentrer sur ma position">
-                <x-icone-carte name="recentrer" class="h-[22px] w-[22px]" />
-            </button>
+                {{-- Ligne de contrôle TÉLÉPHONE : filtre + accès à « Autour de
+                     moi ». Au-dessus du seuil, la liste est déjà là et le filtre
+                     passe au menu ancré ci-dessous. --}}
+                <div class="bureau:hidden">
+                    <x-controle-carte :zone="$libelleZone" :statut="$libelleStatut"
+                                      :proximite="route('carte.proximite', $filtres)"
+                                      x-on:click="panneau = true" />
+                </div>
 
-            <x-carte-info />
+                {{-- Menu ancré DESKTOP (§2.6), posé sur la carte à la place de la
+                     ligne de contrôle. Le conteneur laisse passer les clics : il
+                     ne doit pas voler à la carte la bande où il flotte. --}}
+                <div class="pointer-events-none absolute inset-x-3 top-3 z-10">
+                    <x-menu-ancre class="pointer-events-auto" :libelle="$libelleZone"
+                                  :complement="$libelleStatut" titre="Filtrer la carte">
+                        @include('carte._filtres', ['dense' => true])
+                    </x-menu-ancre>
+                </div>
 
-            {{-- Les bandeaux du bas occupent tous LE MÊME emplacement : ils
-                 s'excluent l'un l'autre, et tous cèdent la place à la carte-info.
-                 Trois panneaux empilés là, ce serait la carte entièrement
-                 recouverte. L'ordre des conditions dit la priorité : ce qui vient
-                 d'être touché d'abord, puis ce qui empêche de trier, puis ce qui
-                 manque. --}}
-            <x-bandeau-carte x-show="! choix && positionActive === false" x-cloak>
-                Position désactivée — pas de tri par distance
-                <x-slot:action>
-                    <button type="button" x-on:click="$dispatch('carte-localiser')"
-                            class="flex min-h-tactile shrink-0 items-center whitespace-nowrap px-1 text-sm font-semibold text-navy">
-                        Activer
-                    </button>
-                </x-slot:action>
-            </x-bandeau-carte>
+                {{-- Recentrer sur ma position. Sert aussi de seconde chance quand la
+                     localisation a été refusée puis autorisée : il la redemande. --}}
+                <button type="button" x-on:click="$dispatch('carte-localiser')"
+                        class="absolute right-3.5 bottom-[100px] z-10 flex h-tactile w-tactile items-center justify-center rounded-full border border-bord bg-white text-navy shadow-[0_3px_10px_rgba(28,43,58,.18)] bureau:bottom-[76px]"
+                        aria-label="Recentrer sur ma position">
+                    <x-icone-carte name="recentrer" class="h-[22px] w-[22px]" />
+                </button>
 
-            <x-bandeau-carte x-show="! choix && positionActive !== false && marqueurs === 0" x-cloak
-                             :lien="route('carte')" libelle="Tout afficher">
-                Aucun résultat pour ce filtre
-            </x-bandeau-carte>
+                {{-- Absente au-dessus du seuil (§2.6) : la liste de droite porte
+                     déjà le nom, la distance et les deux actions. --}}
+                <x-carte-info class="bureau:hidden" />
 
-            @if ($nbSansPosition > 0)
-                {{-- Sans x-cloak, volontairement : ce bandeau est un fait connu du
-                     serveur, il doit rester lisible même si Alpine ne démarre
-                     jamais. Les deux précédents dépendent du JS pour exister. --}}
-                <x-bandeau-carte x-show="! choix && positionActive !== false && marqueurs !== 0"
-                                 :lien="route('carte.sans-position')" libelle="Voir la liste">
-                    {{-- Le nombre porte l'accord, pas un déterminant : « 3 hôpitaux »
-                         comme « 3 pharmacies » (Phase 11 §2.4). --}}
-                    <b class="font-semibold">{{ $nbSansPosition }} {{ $nbSansPosition > 1 ? $motCibles : $motCible }}</b> sans position
+                {{-- Les bandeaux du bas occupent tous LE MÊME emplacement : ils
+                     s'excluent l'un l'autre, et tous cèdent la place à la carte-info.
+                     Trois panneaux empilés là, ce serait la carte entièrement
+                     recouverte. L'ordre des conditions dit la priorité : ce qui vient
+                     d'être touché d'abord, puis ce qui empêche de trier, puis ce qui
+                     manque. --}}
+                <x-bandeau-carte x-show="! choix && positionActive === false" x-cloak>
+                    Position désactivée — pas de tri par distance
+                    <x-slot:action>
+                        <button type="button" x-on:click="$dispatch('carte-localiser')"
+                                class="flex min-h-tactile shrink-0 items-center whitespace-nowrap px-1 text-sm font-semibold text-navy">
+                            Activer
+                        </button>
+                    </x-slot:action>
                 </x-bandeau-carte>
-            @endif
+
+                <x-bandeau-carte x-show="! choix && positionActive !== false && marqueurs === 0" x-cloak
+                                 :lien="route('carte')" libelle="Tout afficher">
+                    Aucun résultat pour ce filtre
+                </x-bandeau-carte>
+
+                @if ($nbSansPosition > 0)
+                    {{-- Sans x-cloak, volontairement : ce bandeau est un fait connu du
+                         serveur, il doit rester lisible même si Alpine ne démarre
+                         jamais. Les deux précédents dépendent du JS pour exister. --}}
+                    <x-bandeau-carte x-show="! choix && positionActive !== false && marqueurs !== 0"
+                                     :lien="route('carte.sans-position')" libelle="Voir la liste">
+                        {{-- Le nombre porte l'accord, pas un déterminant : « 3 hôpitaux »
+                             comme « 3 pharmacies » (Phase 11 §2.4). --}}
+                        <b class="font-semibold">{{ $nbSansPosition }} {{ $nbSansPosition > 1 ? $motCibles : $motCible }}</b> sans position
+                    </x-bandeau-carte>
+                @endif
+            </div>
+
+            @include('carte._proximite-bureau')
         </div>
 
         {{-- Fond de carte indisponible (maquette 6, §3). Les tuiles sont la seule
@@ -162,51 +215,18 @@
             </div>
         </div>
 
-        {{-- Panneau filtre — zone & statut (maquette 3, §4.8). Même mécanique
-             qu'en Phase 3 : un formulaire GET, aucune sauvegarde du filtre d'une
-             visite à l'autre. La carte se recadre sur ce qui reste affiché, au
-             chargement des marqueurs. --}}
-        <x-panneau titre="Afficher" x-show="panneau" x-transition.opacity
+        {{-- Panneau filtre TÉLÉPHONE — zone & statut (maquette 3, §4.8). Même
+             mécanique qu'en Phase 3 : un formulaire GET, aucune sauvegarde du
+             filtre d'une visite à l'autre. La carte se recadre sur ce qui reste
+             affiché, au chargement des marqueurs. Au-dessus du seuil, ce sont
+             les mêmes options qui vivent dans le menu ancré. --}}
+        <x-panneau titre="Afficher" class="bureau:hidden" x-show="panneau" x-transition.opacity
                    x-on:click.self="panneau = false" style="display:none">
-                <form method="GET" action="{{ route('carte') }}">
-                    <div class="mb-5">
-                        <p class="mb-2.5 text-[13px] font-semibold uppercase tracking-wide text-taupe">Zone</p>
-                        <div class="flex flex-wrap gap-2">
-                            <label class="inline-flex min-h-tactile cursor-pointer items-center rounded-full border border-bord bg-white px-4 text-[15px] has-[:checked]:border-navy has-[:checked]:bg-navy has-[:checked]:font-semibold has-[:checked]:text-white">
-                                <input type="radio" name="zone" value="" class="sr-only" @checked($zone === null)>
-                                Toutes
-                            </label>
-                            @foreach ($zones as $valeur)
-                                <label class="inline-flex min-h-tactile cursor-pointer items-center rounded-full border border-bord bg-white px-4 text-[15px] has-[:checked]:border-navy has-[:checked]:bg-navy has-[:checked]:font-semibold has-[:checked]:text-white">
-                                    <input type="radio" name="zone" value="{{ $valeur }}" class="sr-only" @checked($zone === $valeur)>
-                                    {{ $valeur }}
-                                </label>
-                            @endforeach
-                        </div>
-                    </div>
-
-                    <div class="mb-6">
-                        <p class="mb-2.5 text-[13px] font-semibold uppercase tracking-wide text-taupe">Statut</p>
-                        <div class="flex flex-wrap gap-2">
-                            <label class="inline-flex min-h-tactile cursor-pointer items-center rounded-full border border-bord bg-white px-4 text-[15px] has-[:checked]:border-navy has-[:checked]:bg-navy has-[:checked]:font-semibold has-[:checked]:text-white">
-                                <input type="radio" name="statut" value="" class="sr-only" @checked($statut === null)>
-                                Tous
-                            </label>
-                            @foreach (\App\Enums\StatutContact::cases() as $cas)
-                                <label class="inline-flex min-h-tactile cursor-pointer items-center rounded-full border border-bord bg-white px-4 text-[15px] has-[:checked]:border-navy has-[:checked]:bg-navy has-[:checked]:font-semibold has-[:checked]:text-white">
-                                    <input type="radio" name="statut" value="{{ $cas->value }}" class="sr-only"
-                                           @checked($statut === $cas)>
-                                    {{ $cas->libelle() }}
-                                </label>
-                            @endforeach
-                        </div>
-                    </div>
-
-                    <x-bouton type="submit">Appliquer</x-bouton>
-                </form>
+            @include('carte._filtres')
         </x-panneau>
     @endif
 
-    <x-bottom-nav active="carte" />
+        <x-bottom-nav class="bureau:hidden" active="carte" />
+    </div>
 </div>
 @endsection

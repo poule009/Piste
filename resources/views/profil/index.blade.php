@@ -4,7 +4,17 @@
 @section('nav-active', 'profil')
 
 @section('content')
-    <div class="flex flex-col gap-3.5">
+    {{-- Seul des quatre écrans de l'agent à ne pas recevoir de vraie
+         redisposition (Phase 12 §2.7) : aucun champ, aucune logique, aucun
+         ordre ne change. Le formulaire est simplement CENTRÉ, avec des marges
+         confortables, plutôt qu'étiré sur toute la largeur — un champ « Votre
+         nom » de 1200px de large ne serait pas plus lisible.
+
+         Ce n'est pas un écran de travail quotidien : on y vient pour changer
+         son mode de travail ou son mot de passe, pas pour y passer la journée.
+         L'accès à l'espace responsable y reste, comme sur téléphone, en plus du
+         lien de la nav verticale. --}}
+    <div class="flex flex-col gap-3.5 bureau:mx-auto bureau:w-full bureau:max-w-[520px]">
 
         @if (session('status'))
             <x-alerte variante="succes">

@@ -35,35 +35,20 @@
 <body class="h-full bg-creme font-sans text-navy antialiased">
 <div class="flex min-h-screen" x-data="{ menu: false }">
 
-    {{-- ================= Nav verticale (grand écran) ================= --}}
-    <nav class="hidden w-[230px] shrink-0 flex-col bg-navy py-5 text-white lg:flex">
-        <div class="flex items-center gap-2.5 px-5 pb-5">
-            <span class="relative h-[30px] w-[30px] shrink-0 rounded-[9px] border-[1.5px] border-amber bg-[#2A3D50]">
-                <span class="absolute left-1/2 top-1/2 h-[5px] w-[5px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-creme"></span>
-            </span>
-            <b class="font-title text-lg font-bold">Piste</b>
-        </div>
+    {{-- ================= Nav verticale (grand écran) =================
 
-        <p class="mb-3.5 border-b border-white/10 px-5 pb-4 text-xs text-white/50">
-            {{ auth()->user()->entreprise->nom }}
-        </p>
+         Le cadre vit dans [[nav-verticale]] depuis la Phase 12, partagé avec
+         les écrans de l'agent ; ici on ne fournit que le contexte, les entrées
+         du pilotage et la porte de sortie vers le mode terrain (§0.1).
 
+         Le seuil reste `lg`, celui de la Phase 8 : cette phase-ci n'a pas
+         retouché le mode pilotage. --}}
+    <x-nav-verticale class="hidden lg:flex"
+                     :sous="auth()->user()->entreprise->nom"
+                     :sortie="route('ma-journee')"
+                     sortie-libelle="Retour à mes pistes">
         <x-nav-pilotage actif="@yield('nav-actif', 'tableau')" />
-
-        <div class="mt-auto border-t border-white/10 px-5 pt-4">
-            {{-- La sortie vers le mode terrain (§0.1). --}}
-            <a href="{{ route('ma-journee') }}"
-               class="mb-3 flex min-h-tactile items-center rounded-md bg-amber/15 px-3 text-[13.5px] text-white">
-                &larr;&nbsp; Retour à mes pistes
-            </a>
-            <p class="flex items-center gap-2.5 text-[13px] text-white/65">
-                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber font-title text-[13px] text-white">
-                    {{ mb_substr(auth()->user()->name, 0, 1) }}
-                </span>
-                <span class="truncate">{{ auth()->user()->name }}</span>
-            </p>
-        </div>
-    </nav>
+    </x-nav-verticale>
 
     <div class="flex min-w-0 flex-1 flex-col">
 
